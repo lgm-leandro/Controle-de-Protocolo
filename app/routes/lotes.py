@@ -3,7 +3,7 @@ Rotas de lotes
 """
 from fastapi import APIRouter, Depends, Request, Form, HTTPException
 from typing import Optional
-from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse, StreamingResponse
 from sqlalchemy.orm import Session
 from datetime import datetime
 from app.database import get_db
@@ -11,6 +11,7 @@ from app.models import Lote, Caixa, Protocolo, Movimentacao, Usuario
 from app.auth import get_current_user_optional
 from app.templates_config import templates
 from app.utils.lotes import gerar_numero_lote
+from app.utils.etiquetas import gerar_etiqueta_lote_pdf
 
 router = APIRouter()
 
@@ -206,7 +207,13 @@ async def criar_lote(
     db.commit()
     db.refresh(lote)
     
-    return RedirectResponse(url="/lotes/", status_code=302)
+    # Carregar relacionamentos
+    if lote.caixa_id:
+        lote.caixa = db.query(Caixa).filter(Caixa.id == lote.caixa_id).first()
+    if lote.usuario_criador_id:
+        lote.usuario_criador = db.query(Usuario).filter(Usuario.id == lote.usuario_criador_id).first()
+    
+    return RedirectResponse(url=f"/lotes/{lote.id}/etiqueta", status_code=302)
 
 @router.post("/{lote_id}/fechar")
 async def fechar_lote(lote_id: int, request: Request, db: Session = Depends(get_db)):
@@ -293,6 +300,50 @@ async def excluir_lote(lote_id: int, request: Request, db: Session = Depends(get
     db.commit()
     
     return RedirectResponse(url="/lotes/", status_code=302)
+
+@router.get("/{lote_id}/etiqueta")
+async def gerar_etiqueta_lote(lote_id: int, db: Session = Depends(get_db)):
+    """Gera e retorna PDF da etiqueta do lote"""
+    lote = db.query(Lote).filter(Lote.id == lote_id).first()
+    if not lote:
+        raise HTTPException(status_code=404, detail="Lote não encontrado")
+    
+    # Carregar relacionamentos
+    caixa = None
+    if lote.caixa_id:
+        caixa = db.query(Caixa).filter(Caixa.id == lote.caixa_id).first()
+    
+    usuario = None
+    if lote.usuario_criador_id:
+        usuario = db.query(Usuario).filter(Usuario.id == lote.usuario_criador_id).first()
+    
+    # Obter dados do lote
+    numero_lote = lote.numero
+    numero_caixa = caixa.numero if caixa else None
+    data_criacao = lote.data_criacao
+    usuario_nome = usuario.nome if usuario else None
+    usuario_email = usuario.email if usuario else None
+    
+    # Gerar PDF da etiqueta
+    pdf_buffer = gerar_etiqueta_lote_pdf(
+        numero_lote=numero_lote,
+        numero_caixa=numero_caixa,
+        data_criacao=data_criacao,
+        usuario_nome=usuario_nome,
+        usuario_email=usuario_email
+    )
+    
+    # Nome do arquivo
+    nome_arquivo = f"etiqueta_lote_{lote_id}_{numero_lote.replace(' ', '_')}.pdf"
+    
+    # Retornar PDF como download
+    return StreamingResponse(
+        pdf_buffer,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{nome_arquivo}"'
+        }
+    )
 
 @router.get("/{lote_id}", response_class=HTMLResponse)
 async def detalhes_lote(lote_id: int, request: Request, db: Session = Depends(get_db)):

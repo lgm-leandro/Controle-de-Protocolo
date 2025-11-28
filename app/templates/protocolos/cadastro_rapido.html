@@ -46,11 +46,18 @@
                     <p class="mb-1"><strong>Número:</strong> <span id="lote_numero">-</span></p>
                     <p class="mb-1"><strong>Protocolos:</strong> <span id="lote_quantidade" class="badge bg-primary">0</span></p>
                     <p class="mb-1"><strong>Status:</strong> <span id="lote_status" class="badge bg-success">Aberto</span></p>
+                    <div id="botao_etiqueta" class="mt-2" style="display: none;">
+                        <a href="#" id="link_etiqueta" class="btn btn-sm btn-outline-primary w-100" target="_blank">
+                            <i class="bi bi-printer"></i> Gerar Etiqueta PDF
+                        </a>
+                    </div>
                     {% if lote_selecionado %}
                     <script>
                         document.getElementById('info_lote').style.display = 'block';
                         document.getElementById('lote_numero').textContent = '{{ lote_selecionado.numero }}';
                         document.getElementById('lote_quantidade').textContent = '{{ lote_selecionado.quantidade_protocolos }}';
+                        document.getElementById('botao_etiqueta').style.display = 'block';
+                        document.getElementById('link_etiqueta').href = '/lotes/{{ lote_selecionado.id }}/etiqueta';
                         loteAtivoId = {{ lote_selecionado.id }};
                     </script>
                     {% endif %}
@@ -196,11 +203,16 @@ function carregarLote() {
         document.getElementById('lote_quantidade').textContent = quantidade;
         document.getElementById('info_lote').style.display = 'block';
         
+        // Mostrar e atualizar botão de etiqueta
+        document.getElementById('botao_etiqueta').style.display = 'block';
+        document.getElementById('link_etiqueta').href = `/lotes/${loteId}/etiqueta`;
+        
         mostrarMensagem('Lote selecionado: ' + numero, 'success');
         document.getElementById('codigo_barras_input').focus();
     } else {
         loteAtivoId = null;
         document.getElementById('info_lote').style.display = 'none';
+        document.getElementById('botao_etiqueta').style.display = 'none';
     }
 }
 
@@ -376,6 +388,10 @@ async function criarNovoLote() {
             document.getElementById('lote_numero').textContent = data.lote.numero;
             document.getElementById('lote_quantidade').textContent = '0';
             document.getElementById('info_lote').style.display = 'block';
+            
+            // Mostrar e atualizar botão de etiqueta
+            document.getElementById('botao_etiqueta').style.display = 'block';
+            document.getElementById('link_etiqueta').href = `/lotes/${data.lote.id}/etiqueta`;
             
             mostrarMensagem(`✅ Lote ${data.lote.numero} criado com sucesso! Agora você pode começar a inserir protocolos.`, 'success');
             

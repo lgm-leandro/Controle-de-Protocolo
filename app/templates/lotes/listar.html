@@ -87,6 +87,9 @@
                             <a href="/lotes/{{ lote.id }}" class="btn btn-sm btn-outline-primary" title="Ver detalhes">
                                 <i class="bi bi-eye"></i>
                             </a>
+                            <a href="/lotes/{{ lote.id }}/etiqueta" class="btn btn-sm btn-outline-info" target="_blank" title="Gerar etiqueta PDF">
+                                <i class="bi bi-printer"></i>
+                            </a>
                             {% if lote.status == "aberto" %}
                             <form method="POST" action="/lotes/{{ lote.id }}/fechar" style="display: inline;">
                                 <button type="submit" class="btn btn-sm btn-outline-warning" 

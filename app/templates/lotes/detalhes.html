@@ -42,6 +42,10 @@
                 <hr>
                 
                 <div class="d-grid gap-2">
+                    <a href="/lotes/{{ lote.id }}/etiqueta" class="btn btn-primary w-100" target="_blank">
+                        <i class="bi bi-printer"></i> Gerar Etiqueta PDF
+                    </a>
+                    
                     {% if lote.quantidade_protocolos == 0 %}
                     <form method="POST" action="/lotes/{{ lote.id }}/excluir">
                         <button type="submit" class="btn btn-danger w-100" 
