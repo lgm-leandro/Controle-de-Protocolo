@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Criar Usuário - Sistema de Gestão de Protocolos{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1><i class="bi bi-plus-circle"></i> Criar Usuário</h1>
+        <p class="text-muted">Cadastre um novo usuário no sistema</p>
+    </div>
+    <div class="col-auto">
+        <a href="/usuarios/" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Voltar
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card">
+            <div class="card-body">
+                {% if error %}
+                <div class="alert alert-danger">
+                    <i class="bi bi-exclamation-triangle"></i> {{ error }}
+                </div>
+                {% endif %}
+                
+                <form method="POST" action="/usuarios/criar">
+                    <div class="mb-3">
+                        <label for="nome" class="form-label">
+                            Nome <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" class="form-control" id="nome" 
+                               name="nome" value="{{ nome or '' }}" required autofocus>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="login" class="form-label">
+                            Login <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" class="form-control" id="login" 
+                               name="login" value="{{ login or '' }}" required>
+                        <div class="form-text">Nome de usuário para acesso ao sistema</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="email" class="form-label">
+                            Email <span class="text-muted">(opcional)</span>
+                        </label>
+                        <input type="email" class="form-control" id="email" 
+                               name="email" value="{{ email or '' }}">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="senha" class="form-label">
+                            Senha <span class="text-danger">*</span>
+                        </label>
+                        <input type="password" class="form-control" id="senha" 
+                               name="senha" required>
+                        <div class="form-text">Mínimo de 6 caracteres</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="ativo" 
+                                   name="ativo" value="true" checked>
+                            <label class="form-check-label" for="ativo">
+                                Usuário ativo
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="/usuarios/" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle"></i> Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Criar Usuário
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

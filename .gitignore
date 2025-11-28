@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+*.egg-info/
+dist/
+build/
+
+# Banco de dados
+instance/database.db
+instance/*.db
+*.db-journal
+
+# Ambiente virtual
+venv/
+env/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Uploads
+uploads/*
+!uploads/.gitkeep
+!uploads/etiquetas/
+!uploads/relatorios/
+
+# Logs
+*.log
+
+# Arquivos de configuração local
+.env
+config_local.py
+
+# Migrações (opcional - descomente se não versionar)
+# migrations/
+

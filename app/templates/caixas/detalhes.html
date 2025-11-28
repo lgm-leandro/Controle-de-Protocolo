@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block title %}Detalhes da Caixa - Sistema de Gestão de Protocolos{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1><i class="bi bi-archive"></i> Caixa {{ caixa.numero }}</h1>
+        <p class="text-muted">Detalhes da caixa</p>
+    </div>
+    <div class="col-auto">
+        <a href="/caixas/" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Voltar
+        </a>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Informações da Caixa</h5>
+            </div>
+            <div class="card-body">
+                <p><strong>Número:</strong> {{ caixa.numero }}</p>
+                <p><strong>Localização:</strong> {{ caixa.localizacao_fisica or "Não informada" }}</p>
+                <p><strong>Status:</strong> 
+                    {% if caixa.status == "aberta" %}
+                        <span class="badge bg-success">Aberta</span>
+                    {% elif caixa.status == "fechada" %}
+                        <span class="badge bg-warning">Fechada</span>
+                    {% else %}
+                        <span class="badge bg-secondary">Arquivada</span>
+                    {% endif %}
+                </p>
+                <p><strong>Capacidade:</strong> {{ caixa.quantidade_protocolos }}/{{ caixa.capacidade_maxima }} protocolos</p>
+                <p><strong>Lotes:</strong> <span class="badge bg-info">{{ caixa.lotes|length }}</span></p>
+                <p><strong>Data de Criação:</strong> {{ caixa.data_criacao.strftime('%d/%m/%Y %H:%M') }}</p>
+                {% if caixa.data_fechamento %}
+                <p><strong>Data de Fechamento:</strong> {{ caixa.data_fechamento.strftime('%d/%m/%Y %H:%M') }}</p>
+                {% endif %}
+                {% if caixa.descricao %}
+                <p><strong>Descrição:</strong> {{ caixa.descricao }}</p>
+                {% endif %}
+                {% if caixa.observacoes %}
+                <p><strong>Observações:</strong> {{ caixa.observacoes }}</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Lotes na Caixa</h5>
+            </div>
+            <div class="card-body">
+                {% if lotes %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Número do Lote</th>
+                                <th>Data Criação</th>
+                                <th>Protocolos</th>
+                                <th>Status</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for lote in lotes %}
+                            <tr>
+                                <td><strong>{{ lote.numero }}</strong></td>
+                                <td>{{ lote.data_criacao.strftime('%d/%m/%Y %H:%M') }}</td>
+                                <td><span class="badge bg-secondary">{{ lote.quantidade_protocolos }}</span></td>
+                                <td>
+                                    {% if lote.status == "aberto" %}
+                                        <span class="badge bg-success">Aberto</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Fechado</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="/lotes/{{ lote.id }}" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-info text-center">
+                    <i class="bi bi-info-circle"></i> Nenhum lote nesta caixa ainda.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Histórico de Movimentações -->
+<div class="row mt-4">
+    <div class="col">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-clock-history"></i> Histórico de Movimentações</h5>
+            </div>
+            <div class="card-body">
+                {% if movimentacoes %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead>
+                            <tr>
+                                <th>Data/Hora</th>
+                                <th>Tipo</th>
+                                <th>Descrição</th>
+                                <th>Usuário</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for mov in movimentacoes %}
+                            <tr>
+                                <td>{{ mov.data_movimentacao.strftime('%d/%m/%Y %H:%M:%S') }}</td>
+                                <td>
+                                    <span class="badge bg-info">{{ mov.tipo }}</span>
+                                </td>
+                                <td>{{ mov.descricao }}</td>
+                                <td>
+                                    {% if mov.usuario %}
+                                        {{ mov.usuario.nome }} ({{ mov.usuario.login }})
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-info text-center mb-0">
+                    <i class="bi bi-info-circle"></i> Nenhuma movimentação registrada para esta caixa.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

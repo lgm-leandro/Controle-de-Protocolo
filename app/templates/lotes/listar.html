@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Lotes - Sistema de Gestão de Protocolos{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1><i class="bi bi-collection"></i> Lotes</h1>
+    </div>
+    <div class="col-auto">
+        <a href="/lotes/criar" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Criar Lote
+        </a>
+    </div>
+</div>
+
+<!-- Filtros -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" action="/lotes/">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label for="status_filter" class="form-label">Status</label>
+                    <select class="form-select" id="status_filter" name="status_filter">
+                        <option value="">Todos</option>
+                        <option value="aberto" {% if status_filter == "aberto" %}selected{% endif %}>Aberto</option>
+                        <option value="fechado" {% if status_filter == "fechado" %}selected{% endif %}>Fechado</option>
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-search"></i> Filtrar
+                    </button>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <a href="/lotes/" class="btn btn-outline-secondary w-100">
+                        <i class="bi bi-x-circle"></i> Limpar
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Tabela de Lotes -->
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">Lista de Lotes</h5>
+    </div>
+    <div class="card-body">
+        {% if lotes %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Número</th>
+                        <th>Data Criação</th>
+                        <th>Protocolos</th>
+                        <th>Caixa</th>
+                        <th>Status</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for lote in lotes %}
+                    <tr>
+                        <td><strong>{{ lote.numero }}</strong></td>
+                        <td>{{ lote.data_criacao.strftime('%d/%m/%Y %H:%M') }}</td>
+                        <td>
+                            <span class="badge bg-secondary">{{ lote.quantidade_protocolos }}</span>
+                        </td>
+                        <td>
+                            {% if lote.caixa %}
+                                <a href="/caixas/{{ lote.caixa.id }}">{{ lote.caixa.numero }}</a>
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if lote.status == "aberto" %}
+                                <span class="badge bg-success">Aberto</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Fechado</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="/lotes/{{ lote.id }}" class="btn btn-sm btn-outline-primary" title="Ver detalhes">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            {% if lote.status == "aberto" %}
+                            <form method="POST" action="/lotes/{{ lote.id }}/fechar" style="display: inline;">
+                                <button type="submit" class="btn btn-sm btn-outline-warning" 
+                                        data-confirm="Tem certeza que deseja fechar este lote?"
+                                        title="Fechar lote">
+                                    <i class="bi bi-lock"></i>
+                                </button>
+                            </form>
+                            {% endif %}
+                            {% if lote.quantidade_protocolos == 0 %}
+                            <form method="POST" action="/lotes/{{ lote.id }}/excluir" style="display: inline;">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" 
+                                        data-confirm="Tem certeza que deseja excluir este lote? Esta ação não pode ser desfeita."
+                                        title="Excluir lote">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info text-center">
+            <i class="bi bi-info-circle"></i> Nenhum lote encontrado.
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+

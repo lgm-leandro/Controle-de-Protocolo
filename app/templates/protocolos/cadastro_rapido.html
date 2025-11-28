@@ -1,0 +1,406 @@
+{% extends "base.html" %}
+
+{% block title %}Cadastro Rápido - Sistema de Gestão de Protocolos{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1><i class="bi bi-speedometer"></i> Cadastro Rápido de Protocolos</h1>
+        <p class="text-muted">Leia os códigos de barras e insira automaticamente no lote</p>
+    </div>
+    <div class="col-auto">
+        <a href="/protocolos/" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Voltar
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Painel de Seleção de Lote -->
+    <div class="col-md-4 mb-4">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-collection"></i> Lote Ativo</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label for="lote_select" class="form-label">Selecione ou Crie um Lote</label>
+                    <select class="form-select" id="lote_select" onchange="carregarLote()">
+                        <option value="">-- Selecionar Lote --</option>
+                        {% for lote in lotes %}
+                        <option value="{{ lote.id }}" {% if lote_selecionado and lote_selecionado.id == lote.id %}selected{% endif %}>
+                            {{ lote.numero }} ({{ lote.quantidade_protocolos }} protocolos)
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <button class="btn btn-success w-100" onclick="abrirModalCriarLote()">
+                    <i class="bi bi-plus-circle"></i> Criar Novo Lote
+                </button>
+                
+                <hr>
+                
+                <div id="info_lote" style="display: none;">
+                    <h6>Informações do Lote</h6>
+                    <p class="mb-1"><strong>Número:</strong> <span id="lote_numero">-</span></p>
+                    <p class="mb-1"><strong>Protocolos:</strong> <span id="lote_quantidade" class="badge bg-primary">0</span></p>
+                    <p class="mb-1"><strong>Status:</strong> <span id="lote_status" class="badge bg-success">Aberto</span></p>
+                    {% if lote_selecionado %}
+                    <script>
+                        document.getElementById('info_lote').style.display = 'block';
+                        document.getElementById('lote_numero').textContent = '{{ lote_selecionado.numero }}';
+                        document.getElementById('lote_quantidade').textContent = '{{ lote_selecionado.quantidade_protocolos }}';
+                        loteAtivoId = {{ lote_selecionado.id }};
+                    </script>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Estatísticas da Sessão -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-bar-chart"></i> Esta Sessão</h6>
+            </div>
+            <div class="card-body">
+                <p class="mb-0"><strong>Inseridos:</strong> <span id="contador_sessao" class="badge bg-success">0</span></p>
+                <p class="mb-0"><strong>Último:</strong> <span id="ultimo_protocolo" class="text-muted">-</span></p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Área Principal de Leitura -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-body text-center p-5">
+                <h2 class="mb-4">
+                    <i class="bi bi-upc-scan text-primary" style="font-size: 4rem;"></i>
+                </h2>
+                
+                <div class="mb-4">
+                    <label for="codigo_barras_input" class="form-label h5">
+                        Leia o Código de Barras
+                    </label>
+                    <input 
+                        type="text" 
+                        class="form-control form-control-lg text-center" 
+                        id="codigo_barras_input" 
+                        placeholder="Use o leitor de código de barras..."
+                        autofocus
+                        autocomplete="off"
+                        style="font-size: 1.5rem; letter-spacing: 2px;">
+                </div>
+                
+                <div id="mensagem" class="alert" style="display: none;"></div>
+                
+                <!-- Lista dos últimos protocolos inseridos -->
+                <div class="mt-4">
+                    <h6>Últimos Protocolos Inseridos</h6>
+                    <div id="lista_protocolos" class="list-group" style="max-height: 300px; overflow-y: auto;">
+                        <div class="list-group-item text-muted">Nenhum protocolo inserido ainda</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para Criar Lote -->
+<div class="modal fade" id="modalCriarLote" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-plus-circle"></i> Criar Novo Lote</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> <strong>Número do Lote será gerado automaticamente:</strong><br>
+                    <code id="modal_numero_lote_preview">{{ numero_lote_sugerido }}</code>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="modal_caixa_id" class="form-label">Caixa (opcional)</label>
+                    <select class="form-select" id="modal_caixa_id">
+                        <option value="">Sem caixa (atribuir depois)</option>
+                        {% for caixa in caixas %}
+                        <option value="{{ caixa.id }}">{{ caixa.numero }} - {{ caixa.localizacao_fisica or "Sem localização" }}</option>
+                        {% endfor %}
+                    </select>
+                    <div class="form-text">
+                        <a href="/caixas/criar" target="_blank">Criar nova caixa</a>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btn_salvar_lote" onclick="criarNovoLote()">
+                    <i class="bi bi-save"></i> Criar Lote
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let loteAtivoId = null;
+let contadorSessao = 0;
+const protocolosInseridos = [];
+
+// Auto-focus no campo quando modal fechar
+document.getElementById('modalCriarLote').addEventListener('hidden.bs.modal', function () {
+    document.getElementById('codigo_barras_input').focus();
+});
+
+
+// Auto-focus no campo
+document.getElementById('codigo_barras_input').focus();
+
+// Detectar quando o usuário termina de digitar (simula leitor de código de barras)
+let timeout;
+document.getElementById('codigo_barras_input').addEventListener('input', function() {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => {
+        if (this.value.trim().length > 0) {
+            processarCodigoBarras(this.value.trim());
+        }
+    }, 500); // Aguarda 500ms após parar de digitar
+});
+
+// Detectar Enter (para leitores que enviam Enter)
+document.getElementById('codigo_barras_input').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter' && this.value.trim().length > 0) {
+        e.preventDefault();
+        processarCodigoBarras(this.value.trim());
+    }
+});
+
+function carregarLote() {
+    const select = document.getElementById('lote_select');
+    const loteId = select.value;
+    
+    if (loteId) {
+        loteAtivoId = parseInt(loteId);
+        const option = select.options[select.selectedIndex];
+        const texto = option.text;
+        
+        // Extrair informações do texto
+        const match = texto.match(/(.+?)\s+\((\d+)\s+protocolos\)/);
+        const numero = match ? match[1] : texto;
+        const quantidade = match ? match[2] : '0';
+        
+        document.getElementById('lote_numero').textContent = numero;
+        document.getElementById('lote_quantidade').textContent = quantidade;
+        document.getElementById('info_lote').style.display = 'block';
+        
+        mostrarMensagem('Lote selecionado: ' + numero, 'success');
+        document.getElementById('codigo_barras_input').focus();
+    } else {
+        loteAtivoId = null;
+        document.getElementById('info_lote').style.display = 'none';
+    }
+}
+
+async function processarCodigoBarras(codigo) {
+    if (!loteAtivoId) {
+        mostrarMensagem('Por favor, selecione ou crie um lote primeiro!', 'warning');
+        document.getElementById('codigo_barras_input').focus();
+        return;
+    }
+    
+    // Limpar mensagens anteriores
+    document.getElementById('mensagem').style.display = 'none';
+    
+    try {
+        const response = await fetch('/protocolos/cadastro-rapido/api', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: `codigo_barras=${encodeURIComponent(codigo)}&lote_id=${loteAtivoId}`
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            // Sucesso!
+            contadorSessao++;
+            protocolosInseridos.unshift({
+                codigo: data.protocolo.codigo_barras,
+                hora: data.protocolo.data_cadastro,
+                usuario: data.protocolo.usuario
+            });
+            
+            // Atualizar interface
+            atualizarEstatisticas();
+            atualizarListaProtocolos();
+            atualizarQuantidadeLote(data.lote.quantidade_protocolos);
+            
+            mostrarMensagem(`✅ Protocolo ${codigo} inserido com sucesso!`, 'success');
+            
+            // Limpar campo e focar novamente
+            document.getElementById('codigo_barras_input').value = '';
+            setTimeout(() => {
+                document.getElementById('codigo_barras_input').focus();
+            }, 100);
+            
+        } else {
+            if (data.protocolo) {
+                // Protocolo já existe
+                mostrarMensagem(
+                    `⚠️ Protocolo ${codigo} já cadastrado! Lote: ${data.protocolo.lote || '-'}, Caixa: ${data.protocolo.caixa || '-'}`,
+                    'warning'
+                );
+            } else {
+                mostrarMensagem(`❌ Erro: ${data.error}`, 'danger');
+            }
+            
+            document.getElementById('codigo_barras_input').select();
+        }
+        
+    } catch (error) {
+        console.error('Erro:', error);
+        mostrarMensagem('❌ Erro ao processar código de barras', 'danger');
+        document.getElementById('codigo_barras_input').select();
+    }
+}
+
+function atualizarEstatisticas() {
+    document.getElementById('contador_sessao').textContent = contadorSessao;
+    if (protocolosInseridos.length > 0) {
+        document.getElementById('ultimo_protocolo').textContent = protocolosInseridos[0].codigo;
+    }
+}
+
+function atualizarListaProtocolos() {
+    const lista = document.getElementById('lista_protocolos');
+    lista.innerHTML = '';
+    
+    if (protocolosInseridos.length === 0) {
+        lista.innerHTML = '<div class="list-group-item text-muted">Nenhum protocolo inserido ainda</div>';
+        return;
+    }
+    
+    protocolosInseridos.slice(0, 10).forEach(proto => {
+        const item = document.createElement('div');
+        item.className = 'list-group-item';
+        item.innerHTML = `
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <strong>${proto.codigo}</strong>
+                    <br>
+                    <small class="text-muted">${proto.hora} - ${proto.usuario}</small>
+                </div>
+                <span class="badge bg-success">✓</span>
+            </div>
+        `;
+        lista.appendChild(item);
+    });
+}
+
+function atualizarQuantidadeLote(quantidade) {
+    document.getElementById('lote_quantidade').textContent = quantidade;
+}
+
+function mostrarMensagem(texto, tipo) {
+    const msg = document.getElementById('mensagem');
+    msg.className = `alert alert-${tipo}`;
+    msg.textContent = texto;
+    msg.style.display = 'block';
+    
+    if (tipo === 'success') {
+        setTimeout(() => {
+            msg.style.display = 'none';
+        }, 2000);
+    }
+}
+
+// Modal para criar novo lote
+function abrirModalCriarLote() {
+    // Atualizar preview do número do lote
+    document.getElementById('modal_numero_lote_preview').textContent = '{{ numero_lote_sugerido }}';
+    const modal = new bootstrap.Modal(document.getElementById('modalCriarLote'));
+    modal.show();
+}
+
+async function criarNovoLote() {
+    const caixa_id = document.getElementById('modal_caixa_id').value;
+    
+    // Mostrar loading
+    const btnSalvar = document.getElementById('btn_salvar_lote');
+    const btnSalvarOriginal = btnSalvar.innerHTML;
+    btnSalvar.disabled = true;
+    btnSalvar.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Criando...';
+    
+    try {
+        const formData = new URLSearchParams();
+        if (caixa_id) {
+            formData.append('caixa_id', caixa_id);
+        }
+        
+        const response = await fetch('/lotes/criar/api', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: formData.toString()
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            // Fechar modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('modalCriarLote'));
+            modal.hide();
+            
+            // Adicionar novo lote ao select
+            const select = document.getElementById('lote_select');
+            const option = document.createElement('option');
+            option.value = data.lote.id;
+            option.textContent = `${data.lote.numero} (0 protocolos)`;
+            option.selected = true;
+            
+            // Remover opção vazia se for o primeiro lote
+            if (select.options.length > 0 && select.options[0].value === '') {
+                select.remove(0);
+            }
+            
+            // Adicionar no início da lista
+            select.insertBefore(option, select.firstChild);
+            
+            // Atualizar interface do lote
+            loteAtivoId = data.lote.id;
+            document.getElementById('lote_numero').textContent = data.lote.numero;
+            document.getElementById('lote_quantidade').textContent = '0';
+            document.getElementById('info_lote').style.display = 'block';
+            
+            mostrarMensagem(`✅ Lote ${data.lote.numero} criado com sucesso! Agora você pode começar a inserir protocolos.`, 'success');
+            
+            // Focar no campo de código de barras para começar imediatamente
+            setTimeout(() => {
+                document.getElementById('codigo_barras_input').focus();
+            }, 500);
+            
+        } else {
+            alert('Erro ao criar lote: ' + (data.error || 'Erro desconhecido'));
+        }
+        
+    } catch (error) {
+        console.error('Erro:', error);
+        alert('Erro ao criar lote. Tente novamente.');
+    } finally {
+        btnSalvar.disabled = false;
+        btnSalvar.innerHTML = btnSalvarOriginal;
+    }
+}
+
+// Carregar lote se já selecionado
+{% if lote_selecionado %}
+carregarLote();
+{% endif %}
+</script>
+{% endblock %}
+

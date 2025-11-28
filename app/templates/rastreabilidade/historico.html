@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}Histórico e Rastreabilidade - Sistema de Gestão de Protocolos{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1><i class="bi bi-clock-history"></i> Histórico e Rastreabilidade</h1>
+        <p class="text-muted">Acompanhe todas as movimentações do sistema</p>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-primary">{{ total_movimentacoes }}</h3>
+                <p class="text-muted mb-0">Total de Movimentações</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">Últimas Movimentações</h5>
+    </div>
+    <div class="card-body">
+        {% if movimentacoes %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Data/Hora</th>
+                        <th>Tipo</th>
+                        <th>Descrição</th>
+                        <th>Entidade</th>
+                        <th>Usuário</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for mov in movimentacoes %}
+                    <tr>
+                        <td>{{ mov.data_movimentacao.strftime('%d/%m/%Y %H:%M:%S') }}</td>
+                        <td>
+                            <span class="badge bg-info">{{ mov.tipo }}</span>
+                        </td>
+                        <td>{{ mov.descricao }}</td>
+                        <td>
+                            <span class="badge bg-secondary">{{ mov.entidade_tipo }}</span>
+                        </td>
+                        <td>
+                            {% if mov.usuario %}
+                                {{ mov.usuario.nome }}
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if mov.entidade_tipo == "protocolo" %}
+                                <a href="/rastreabilidade/protocolo/{{ mov.entidade_id }}" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                            {% elif mov.entidade_tipo == "lote" %}
+                                <a href="/rastreabilidade/lote/{{ mov.entidade_id }}" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                            {% elif mov.entidade_tipo == "caixa" %}
+                                <a href="/rastreabilidade/caixa/{{ mov.entidade_id }}" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info text-center">
+            <i class="bi bi-info-circle"></i> Nenhuma movimentação registrada ainda.
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+

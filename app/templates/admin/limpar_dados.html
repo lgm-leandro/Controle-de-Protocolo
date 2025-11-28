@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}Limpar Dados do Sistema - Sistema de Gestão de Protocolos{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1><i class="bi bi-exclamation-triangle text-danger"></i> Limpar Todos os Dados</h1>
+        <p class="text-muted">Esta ação é irreversível!</p>
+    </div>
+    <div class="col-auto">
+        <a href="/dashboard" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Cancelar
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Atenção: Operação Destrutiva</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-warning">
+                    <h5 class="alert-heading"><i class="bi bi-exclamation-triangle-fill"></i> Aviso Importante</h5>
+                    <p>Esta operação irá <strong>EXCLUIR PERMANENTEMENTE</strong> todos os dados do sistema, exceto o usuário admin padrão.</p>
+                    <hr>
+                    <p class="mb-0"><strong>Esta ação NÃO PODE ser desfeita!</strong></p>
+                </div>
+
+                <h6>Dados que serão excluídos:</h6>
+                <ul class="list-group mb-4">
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        Caixas
+                        <span class="badge bg-danger rounded-pill">{{ total_caixas }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        Lotes
+                        <span class="badge bg-danger rounded-pill">{{ total_lotes }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        Protocolos
+                        <span class="badge bg-danger rounded-pill">{{ total_protocolos }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        Movimentações
+                        <span class="badge bg-danger rounded-pill">{{ total_movimentacoes }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        Usuários (exceto admin)
+                        <span class="badge bg-danger rounded-pill">{{ total_usuarios - 1 if total_usuarios > 0 else 0 }}</span>
+                    </li>
+                </ul>
+
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> O usuário <strong>admin</strong> será mantido no sistema.
+                </div>
+
+                <form method="POST" action="/admin/limpar-dados" id="formLimpar" onsubmit="return confirmarLimpeza()">
+                    <div class="mb-3">
+                        <label for="confirmacao" class="form-label">
+                            Para confirmar, digite <strong>LIMPAR</strong> abaixo:
+                        </label>
+                        <input type="text" class="form-control" id="confirmacao" name="confirmacao" 
+                               placeholder="Digite LIMPAR" required>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-danger btn-lg" id="btnLimpar">
+                            <i class="bi bi-trash"></i> Limpar Todos os Dados
+                        </button>
+                        <a href="/dashboard" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle"></i> Cancelar
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function confirmarLimpeza() {
+    const confirmacao = document.getElementById('confirmacao').value.trim();
+    
+    if (confirmacao !== 'LIMPAR') {
+        alert('Por favor, digite LIMPAR corretamente para confirmar.');
+        return false;
+    }
+    
+    return confirm('ATENÇÃO! Você tem certeza absoluta que deseja excluir TODOS os dados?\n\nEsta ação é IRREVERSÍVEL!\n\nClique em OK para continuar ou Cancelar para abortar.');
+}
+
+document.getElementById('confirmacao').addEventListener('input', function() {
+    const valor = this.value.trim();
+    const btnLimpar = document.getElementById('btnLimpar');
+    
+    if (valor === 'LIMPAR') {
+        btnLimpar.disabled = false;
+        btnLimpar.classList.remove('disabled');
+    } else {
+        btnLimpar.disabled = true;
+        btnLimpar.classList.add('disabled');
+    }
+});
+
+// Desabilitar botão inicialmente
+document.getElementById('btnLimpar').disabled = true;
+document.getElementById('btnLimpar').classList.add('disabled');
+</script>
+{% endblock %}
+

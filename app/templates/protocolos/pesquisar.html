@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}Pesquisar Protocolo - Sistema de Gestão de Protocolos{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1><i class="bi bi-search"></i> Pesquisar Protocolo</h1>
+        <p class="text-muted">Busque um protocolo por código de barras e veja sua localização</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card">
+            <div class="card-body text-center p-5">
+                <h2 class="mb-4">
+                    <i class="bi bi-upc-scan text-primary" style="font-size: 4rem;"></i>
+                </h2>
+                
+                <div class="mb-4">
+                    <label for="codigo_busca" class="form-label h5">
+                        Digite ou Leia o Código de Barras
+                    </label>
+                    <input 
+                        type="text" 
+                        class="form-control form-control-lg text-center" 
+                        id="codigo_busca" 
+                        placeholder="Código de barras do protocolo..."
+                        autofocus
+                        autocomplete="off"
+                        style="font-size: 1.5rem; letter-spacing: 2px;">
+                    <div class="form-text">
+                        <i class="bi bi-info-circle"></i> Use o leitor de código de barras ou digite manualmente
+                    </div>
+                </div>
+                
+                <button class="btn btn-primary btn-lg" onclick="buscarProtocolo()">
+                    <i class="bi bi-search"></i> Buscar
+                </button>
+                
+                <div id="resultado" class="mt-4" style="display: none;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Auto-focus
+document.getElementById('codigo_busca').focus();
+
+// Buscar ao pressionar Enter
+document.getElementById('codigo_busca').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        buscarProtocolo();
+    }
+});
+
+async function buscarProtocolo() {
+    const codigo = document.getElementById('codigo_busca').value.trim();
+    
+    if (!codigo) {
+        alert('Por favor, informe o código de barras');
+        return;
+    }
+    
+    const resultado = document.getElementById('resultado');
+    resultado.style.display = 'none';
+    resultado.innerHTML = '<div class="text-center"><div class="spinner-border" role="status"></div></div>';
+    resultado.style.display = 'block';
+    
+    try {
+        const response = await fetch(`/protocolos/buscar/${encodeURIComponent(codigo)}`);
+        const data = await response.json();
+        
+        if (response.ok) {
+            // Sucesso - mostrar informações
+            let html = `
+                <div class="card border-success">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0"><i class="bi bi-check-circle"></i> Protocolo Encontrado</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6>Informações do Protocolo</h6>
+                                <p><strong>Código de Barras:</strong><br><code class="h5">${data.codigo_barras}</code></p>
+                                ${data.numero_protocolo ? `<p><strong>Número:</strong> ${data.numero_protocolo}</p>` : ''}
+                                ${data.cliente_paciente ? `<p><strong>Cliente/Paciente:</strong> ${data.cliente_paciente}</p>` : ''}
+                                ${data.data_atendimento ? `<p><strong>Data Atendimento:</strong> ${data.data_atendimento}</p>` : ''}
+                                ${data.data_cadastro ? `<p><strong>Data/Hora Cadastro:</strong> ${data.data_cadastro}</p>` : ''}
+                                ${data.usuario_cadastro ? `<p><strong>Cadastrado por:</strong> ${data.usuario_cadastro}</p>` : ''}
+                            </div>
+                            <div class="col-md-6">
+                                <h6>Localização</h6>
+                                <div class="alert alert-info">
+                                    <p class="mb-2"><strong><i class="bi bi-collection"></i> Lote:</strong></p>
+                                    <p class="h5 mb-0">${data.lote.numero}</p>
+                                    <a href="/lotes/${data.lote.id}" class="btn btn-sm btn-outline-primary mt-2">
+                                        Ver Lote
+                                    </a>
+                                </div>
+                                ${data.caixa && data.caixa.numero ? `
+                                <div class="alert alert-warning">
+                                    <p class="mb-2"><strong><i class="bi bi-archive"></i> Caixa:</strong></p>
+                                    <p class="h5 mb-1">${data.caixa.numero}</p>
+                                    ${data.caixa.localizacao ? `<p class="mb-0"><small><i class="bi bi-geo-alt"></i> ${data.caixa.localizacao}</small></p>` : ''}
+                                    <a href="/caixas/${data.caixa.id}" class="btn btn-sm btn-outline-warning mt-2">
+                                        Ver Caixa
+                                    </a>
+                                </div>
+                                ` : `
+                                <div class="alert alert-secondary">
+                                    <p class="mb-0"><i class="bi bi-info-circle"></i> Este protocolo ainda não está em uma caixa</p>
+                                </div>
+                                `}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            resultado.innerHTML = html;
+            
+            // Limpar campo e focar novamente para próxima busca
+            setTimeout(() => {
+                document.getElementById('codigo_busca').value = '';
+                document.getElementById('codigo_busca').focus();
+            }, 500);
+            
+        } else {
+            // Protocolo não encontrado
+            resultado.innerHTML = `
+                <div class="alert alert-danger">
+                    <h5><i class="bi bi-exclamation-triangle"></i> Protocolo Não Encontrado</h5>
+                    <p>Nenhum protocolo encontrado com o código: <strong>${codigo}</strong></p>
+                    <p class="mb-0">Verifique o código e tente novamente.</p>
+                </div>
+            `;
+        }
+        
+    } catch (error) {
+        console.error('Erro:', error);
+        resultado.innerHTML = `
+            <div class="alert alert-danger">
+                <h5><i class="bi bi-x-circle"></i> Erro</h5>
+                <p>Ocorreu um erro ao buscar o protocolo. Tente novamente.</p>
+            </div>
+        `;
+    }
+}
+</script>
+{% endblock %}
+

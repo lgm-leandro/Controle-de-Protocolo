@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+
+{% block title %}Importar Dados - Sistema de Gestão de Protocolos{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1><i class="bi bi-upload"></i> Importar Dados</h1>
+        <p class="text-muted">Importe caixas, lotes e protocolos via arquivo Excel</p>
+    </div>
+    <div class="col-auto">
+        <a href="/importacao/template/download" class="btn btn-outline-primary">
+            <i class="bi bi-download"></i> Baixar Modelo
+        </a>
+    </div>
+</div>
+
+{% if error %}
+<div class="alert alert-danger alert-dismissible fade show" role="alert">
+    <i class="bi bi-exclamation-triangle"></i> {{ error }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+
+{% if success %}
+<div class="alert alert-success alert-dismissible fade show" role="alert">
+    <i class="bi bi-check-circle"></i> {{ success }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-file-earmark-excel"></i> Upload de Arquivo Excel</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <h6><i class="bi bi-info-circle"></i> Instruções:</h6>
+                    <ol class="mb-0">
+                        <li>Baixe o arquivo modelo clicando no botão acima</li>
+                        <li>Preencha os dados nas planilhas (Caixas, Lotes, Protocolos)</li>
+                        <li>Faça o upload do arquivo preenchido abaixo</li>
+                    </ol>
+                </div>
+
+                <form method="POST" action="/importacao/upload" enctype="multipart/form-data" id="formImportacao">
+                    <div class="mb-4">
+                        <label for="file" class="form-label">
+                            <strong>Selecione o arquivo Excel (.xlsx)</strong>
+                        </label>
+                        <input type="file" class="form-control form-control-lg" id="file" name="file" 
+                               accept=".xlsx,.xls" required>
+                        <div class="form-text">Formatos aceitos: .xlsx, .xls</div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-upload"></i> Importar Dados
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if resultados %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-list-check"></i> Resultado da Importação</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <!-- Caixas -->
+                    <div class="col-md-4 mb-3">
+                        <div class="card border-primary">
+                            <div class="card-header bg-primary text-white">
+                                <h6 class="mb-0"><i class="bi bi-archive"></i> Caixas</h6>
+                            </div>
+                            <div class="card-body">
+                                <h4 class="text-success">{{ resultados.caixas.criadas }}</h4>
+                                <p class="text-muted mb-0">criada(s)</p>
+                                {% if resultados.caixas.erros %}
+                                <div class="mt-3">
+                                    <small class="text-danger">
+                                        <strong>Erros:</strong><br>
+                                        {% for erro in resultados.caixas.erros %}
+                                        • {{ erro }}<br>
+                                        {% endfor %}
+                                    </small>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Lotes -->
+                    <div class="col-md-4 mb-3">
+                        <div class="card border-success">
+                            <div class="card-header bg-success text-white">
+                                <h6 class="mb-0"><i class="bi bi-collection"></i> Lotes</h6>
+                            </div>
+                            <div class="card-body">
+                                <h4 class="text-success">{{ resultados.lotes.criados }}</h4>
+                                <p class="text-muted mb-0">criado(s)</p>
+                                {% if resultados.lotes.erros %}
+                                <div class="mt-3">
+                                    <small class="text-danger">
+                                        <strong>Erros:</strong><br>
+                                        {% for erro in resultados.lotes.erros %}
+                                        • {{ erro }}<br>
+                                        {% endfor %}
+                                    </small>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Protocolos -->
+                    <div class="col-md-4 mb-3">
+                        <div class="card border-info">
+                            <div class="card-header bg-info text-white">
+                                <h6 class="mb-0"><i class="bi bi-file-earmark-text"></i> Protocolos</h6>
+                            </div>
+                            <div class="card-body">
+                                <h4 class="text-success">{{ resultados.protocolos.criados }}</h4>
+                                <p class="text-muted mb-0">criado(s)</p>
+                                {% if resultados.protocolos.erros %}
+                                <div class="mt-3">
+                                    <small class="text-danger">
+                                        <strong>Erros:</strong><br>
+                                        {% for erro in resultados.protocolos.erros[:5] %}
+                                        • {{ erro }}<br>
+                                        {% endfor %}
+                                        {% if resultados.protocolos.erros|length > 5 %}
+                                        <em>... e mais {{ resultados.protocolos.erros|length - 5 }} erro(s)</em>
+                                        {% endif %}
+                                    </small>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="row mt-4">
+    <div class="col-md-8 mx-auto">
+        <div class="card border-secondary">
+            <div class="card-header bg-secondary text-white">
+                <h6 class="mb-0"><i class="bi bi-question-circle"></i> Estrutura do Arquivo</h6>
+            </div>
+            <div class="card-body">
+                <p><strong>O arquivo deve conter 3 planilhas:</strong></p>
+                
+                <h6 class="mt-3"><i class="bi bi-archive"></i> Planilha "Caixas"</h6>
+                <table class="table table-sm table-bordered">
+                    <thead>
+                        <tr>
+                            <th>Coluna</th>
+                            <th>Obrigatório</th>
+                            <th>Descrição</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Numero</td><td><span class="badge bg-danger">Sim</span></td><td>Número único da caixa</td></tr>
+                        <tr><td>Descricao</td><td><span class="badge bg-secondary">Não</span></td><td>Descrição da caixa</td></tr>
+                    </tbody>
+                </table>
+
+                <h6 class="mt-4"><i class="bi bi-collection"></i> Planilha "Lotes"</h6>
+                <div class="alert alert-info">
+                    <strong><i class="bi bi-info-circle"></i> Importante:</strong> O número do lote será gerado automaticamente pelo sistema seguindo o padrão <code>Lote - X (DD-MM-AA)</code>.
+                </div>
+                <table class="table table-sm table-bordered">
+                    <thead>
+                        <tr>
+                            <th>Coluna</th>
+                            <th>Obrigatório</th>
+                            <th>Descrição</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Numero_Caixa</td><td><span class="badge bg-secondary">Não</span></td><td>Número da caixa (deve existir na planilha Caixas)</td></tr>
+                        <tr><td>Data_Abertura</td><td><span class="badge bg-secondary">Não</span></td><td>Data de abertura do lote (formato: YYYY-MM-DD)</td></tr>
+                        <tr><td>Data_Fechamento</td><td><span class="badge bg-secondary">Não</span></td><td>Data de fechamento do lote (formato: YYYY-MM-DD)</td></tr>
+                        <tr><td>Usuario_Login</td><td><span class="badge bg-secondary">Não</span></td><td>Login do usuário criador (deve existir no sistema)</td></tr>
+                        <tr><td>Status</td><td><span class="badge bg-secondary">Não</span></td><td>Status: aberto, fechado</td></tr>
+                        <tr><td>Observacoes</td><td><span class="badge bg-secondary">Não</span></td><td>Observações adicionais</td></tr>
+                    </tbody>
+                </table>
+
+                <h6 class="mt-4"><i class="bi bi-file-earmark-text"></i> Planilha "Protocolos"</h6>
+                <table class="table table-sm table-bordered">
+                    <thead>
+                        <tr>
+                            <th>Coluna</th>
+                            <th>Obrigatório</th>
+                            <th>Descrição</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Numero_do_Atendimento</td><td><span class="badge bg-danger">Sim</span></td><td>Número do atendimento (código de barras único)</td></tr>
+                        <tr><td>Numero_Lote</td><td><span class="badge bg-danger">Sim</span></td><td>Número do lote (deve existir na planilha Lotes)</td></tr>
+                        <tr><td>Data_Atendimento</td><td><span class="badge bg-secondary">Não</span></td><td>Data e hora no formato YYYY-MM-DD HH:MM:SS</td></tr>
+                        <tr><td>Usuario_Login</td><td><span class="badge bg-secondary">Não</span></td><td>Login do usuário que cadastrou (deve existir no sistema)</td></tr>
+                        <tr><td>Cliente_Paciente</td><td><span class="badge bg-secondary">Não</span></td><td>Nome do cliente/paciente</td></tr>
+                        <tr><td>Observacoes</td><td><span class="badge bg-secondary">Não</span></td><td>Observações adicionais</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

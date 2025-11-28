@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}Protocolos - Sistema de Gestão de Protocolos{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1><i class="bi bi-file-earmark-text"></i> Protocolos</h1>
+    </div>
+    <div class="col-auto">
+        <a href="/protocolos/cadastro-rapido" class="btn btn-primary">
+            <i class="bi bi-speedometer"></i> Cadastro Rápido
+        </a>
+    </div>
+</div>
+
+<!-- Filtros -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" action="/protocolos/">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label for="busca" class="form-label">Buscar</label>
+                    <input type="text" class="form-control" id="busca" name="busca" 
+                           value="{{ busca }}" placeholder="Código de barras, número ou cliente">
+                </div>
+                <div class="col-md-3">
+                    <label for="lote_id" class="form-label">Lote</label>
+                    <select class="form-select" id="lote_id" name="lote_id">
+                        <option value="">Todos os lotes</option>
+                        {% for lote in lotes %}
+                        <option value="{{ lote.id }}" {% if lote_id and lote_id == lote.id %}selected{% endif %}>
+                            {{ lote.numero }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-search"></i> Filtrar
+                    </button>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <a href="/protocolos/" class="btn btn-outline-secondary w-100">
+                        <i class="bi bi-x-circle"></i> Limpar
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Tabela de Protocolos -->
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">Lista de Protocolos</h5>
+    </div>
+    <div class="card-body">
+        {% if protocolos %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Código de Barras</th>
+                        <th>Número Protocolo</th>
+                        <th>Cliente/Paciente</th>
+                        <th>Data Atendimento</th>
+                        <th>Lote</th>
+                        <th>Data Cadastro</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for protocolo in protocolos %}
+                    <tr>
+                        <td><code>{{ protocolo.codigo_barras }}</code></td>
+                        <td>{{ protocolo.numero_protocolo or "-" }}</td>
+                        <td>{{ protocolo.cliente_paciente or "-" }}</td>
+                        <td>{{ protocolo.data_atendimento.strftime('%d/%m/%Y') if protocolo.data_atendimento else "-" }}</td>
+                        <td>
+                            <a href="/lotes/{{ protocolo.lote.id }}">{{ protocolo.lote.numero }}</a>
+                        </td>
+                        <td>{{ protocolo.data_cadastro.strftime('%d/%m/%Y %H:%M') }}</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-info" 
+                                    onclick="buscarDetalhes('{{ protocolo.codigo_barras }}')"
+                                    title="Ver detalhes">
+                                <i class="bi bi-search"></i>
+                            </button>
+                            <form method="POST" action="/protocolos/{{ protocolo.id }}/excluir" style="display: inline;">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" 
+                                        data-confirm="Tem certeza que deseja excluir o protocolo {{ protocolo.codigo_barras }}?"
+                                        title="Excluir protocolo">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info text-center">
+            <i class="bi bi-info-circle"></i> Nenhum protocolo encontrado.
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function buscarDetalhes(codigoBarras) {
+    try {
+        const data = await buscarProtocolo(codigoBarras);
+        let mensagem = `Protocolo: ${codigoBarras}\n`;
+        mensagem += `Lote: ${data.lote.numero}\n`;
+        if (data.caixa.numero) {
+            mensagem += `Caixa: ${data.caixa.numero}\n`;
+            mensagem += `Localização: ${data.caixa.localizacao || 'Não informada'}\n`;
+        }
+        alert(mensagem);
+    } catch (error) {
+        alert('Erro ao buscar protocolo: ' + error.message);
+    }
+}
+</script>
+{% endblock %}
+

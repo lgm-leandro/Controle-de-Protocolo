@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}Criar Lote - Sistema de Gestão de Protocolos{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1><i class="bi bi-plus-circle"></i> Criar Lote</h1>
+        <p class="text-muted">Crie um novo lote para agrupar protocolos</p>
+    </div>
+    <div class="col-auto">
+        <a href="/lotes/" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Voltar
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card">
+            <div class="card-body">
+                <form method="POST" action="/lotes/criar">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> <strong>Número do Lote será gerado automaticamente:</strong><br>
+                        <code>{{ numero_lote }}</code>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="caixa_id" class="form-label">Caixa</label>
+                        <select class="form-select" id="caixa_id" name="caixa_id">
+                            <option value="">Sem caixa (atribuir depois)</option>
+                            {% for caixa in caixas %}
+                            <option value="{{ caixa.id }}">{{ caixa.numero }} - {{ caixa.localizacao_fisica or "Sem localização" }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">
+                            <a href="/caixas/criar" target="_blank">Criar nova caixa</a>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="observacoes" class="form-label">Observações</label>
+                        <textarea class="form-control" id="observacoes" name="observacoes" rows="3"></textarea>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="/lotes/" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle"></i> Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Criar Lote
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

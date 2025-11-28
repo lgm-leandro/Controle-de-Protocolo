@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Relatórios - Sistema de Gestão de Protocolos{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1><i class="bi bi-file-earmark-excel"></i> Exportar Dados</h1>
+        <p class="text-muted">Exporte todos os dados do sistema para Excel</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mx-auto">
+        <div class="card shadow">
+            <div class="card-body text-center p-5">
+                <i class="bi bi-file-earmark-excel" style="font-size: 4rem; color: #198754;"></i>
+                <h4 class="mt-4 mb-3">Exportar para Excel</h4>
+                <p class="text-muted mb-4">
+                    Exporte todos os dados do sistema (Caixas, Lotes e Protocolos) para um arquivo Excel
+                    no mesmo formato do template de importação.
+                </p>
+                <a href="/relatorios/exportar" class="btn btn-success btn-lg">
+                    <i class="bi bi-download"></i> Exportar Dados
+                </a>
+                <div class="mt-3">
+                    <small class="text-muted">
+                        <i class="bi bi-info-circle"></i> O arquivo gerado pode ser usado posteriormente para importação de dados
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-info-circle"></i> Informações sobre a Exportação</h5>
+            </div>
+            <div class="card-body">
+                <p>O arquivo Excel exportado contém três planilhas:</p>
+                <ul>
+                    <li><strong>Caixas:</strong> Numero, Descricao</li>
+                    <li><strong>Lotes:</strong> Numero_Caixa, Data_Abertura, Data_Fechamento, Usuario_Login, Status, Observacoes</li>
+                    <li><strong>Protocolos:</strong> Numero_do_Atendimento, Numero_Lote, Data_Atendimento, Usuario_Login, Cliente_Paciente, Observacoes</li>
+                </ul>
+                <p class="mb-0">
+                    <strong>Nota:</strong> O formato do arquivo exportado é compatível com o template de importação,
+                    permitindo que você edite os dados e os reimporte para o sistema.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

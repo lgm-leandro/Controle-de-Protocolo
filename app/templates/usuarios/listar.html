@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Usuários - Sistema de Gestão de Protocolos{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1><i class="bi bi-people"></i> Usuários</h1>
+        <p class="text-muted">Gerencie os usuários do sistema</p>
+    </div>
+    <div class="col-auto">
+        <a href="/usuarios/criar" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Criar Usuário
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">Lista de Usuários</h5>
+    </div>
+    <div class="card-body">
+        {% if usuarios %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Nome</th>
+                        <th>Login</th>
+                        <th>Email</th>
+                        <th>Status</th>
+                        <th>Data de Criação</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for usuario in usuarios %}
+                    <tr>
+                        <td><strong>{{ usuario.nome }}</strong></td>
+                        <td><code>{{ usuario.login }}</code></td>
+                        <td>{{ usuario.email or "-" }}</td>
+                        <td>
+                            {% if usuario.ativo %}
+                                <span class="badge bg-success">Ativo</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Inativo</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ usuario.data_criacao.strftime('%d/%m/%Y') if usuario.data_criacao else "-" }}</td>
+                        <td>
+                            <a href="/usuarios/{{ usuario.id }}/editar" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-pencil"></i> Editar
+                            </a>
+                            {% if usuario.ativo %}
+                            <form method="POST" action="/usuarios/{{ usuario.id }}/desativar" style="display: inline;">
+                                <button type="submit" class="btn btn-sm btn-outline-warning" 
+                                        data-confirm="Tem certeza que deseja desativar este usuário?">
+                                    <i class="bi bi-x-circle"></i> Desativar
+                                </button>
+                            </form>
+                            {% else %}
+                            <form method="POST" action="/usuarios/{{ usuario.id }}/ativar" style="display: inline;">
+                                <button type="submit" class="btn btn-sm btn-outline-success">
+                                    <i class="bi bi-check-circle"></i> Ativar
+                                </button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info text-center">
+            <i class="bi bi-info-circle"></i> Nenhum usuário cadastrado ainda.
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+

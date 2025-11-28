@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block title %}Detalhes do Lote - Sistema de Gestão de Protocolos{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1><i class="bi bi-collection"></i> {{ lote.numero }}</h1>
+        <p class="text-muted">Detalhes do lote</p>
+    </div>
+    <div class="col-auto">
+        <a href="/lotes/" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Voltar
+        </a>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Informações do Lote</h5>
+            </div>
+            <div class="card-body">
+                <p><strong>Número:</strong> {{ lote.numero }}</p>
+                <p><strong>Data de Criação:</strong> {{ lote.data_criacao.strftime('%d/%m/%Y %H:%M') }}</p>
+                <p><strong>Status:</strong> 
+                    {% if lote.status == "aberto" %}
+                        <span class="badge bg-success">Aberto</span>
+                    {% else %}
+                        <span class="badge bg-secondary">Fechado</span>
+                    {% endif %}
+                </p>
+                <p><strong>Protocolos:</strong> <span class="badge bg-secondary">{{ lote.quantidade_protocolos }}</span></p>
+                {% if lote.caixa %}
+                <p><strong>Caixa:</strong> <a href="/caixas/{{ lote.caixa.id }}">{{ lote.caixa.numero }}</a></p>
+                {% endif %}
+                {% if lote.observacoes %}
+                <p><strong>Observações:</strong> {{ lote.observacoes }}</p>
+                {% endif %}
+                
+                <hr>
+                
+                <div class="d-grid gap-2">
+                    {% if lote.quantidade_protocolos == 0 %}
+                    <form method="POST" action="/lotes/{{ lote.id }}/excluir">
+                        <button type="submit" class="btn btn-danger w-100" 
+                                data-confirm="Tem certeza que deseja excluir este lote? Esta ação não pode ser desfeita.">
+                            <i class="bi bi-trash"></i> Excluir Lote
+                        </button>
+                    </form>
+                    {% else %}
+                    <button class="btn btn-danger w-100" disabled 
+                            title="Não é possível excluir lote com protocolos">
+                        <i class="bi bi-trash"></i> Excluir Lote
+                        <small class="d-block">(Lote possui protocolos)</small>
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Protocolos do Lote</h5>
+                <a href="/protocolos/?lote_id={{ lote.id }}" class="btn btn-sm btn-primary">
+                    Ver todos
+                </a>
+            </div>
+            <div class="card-body">
+                {% if protocolos %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Código de Barras</th>
+                                <th>Número Protocolo</th>
+                                <th>Cliente/Paciente</th>
+                                <th>Data Atendimento</th>
+                                <th>Data Cadastro</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for protocolo in protocolos %}
+                            <tr>
+                                <td><code>{{ protocolo.codigo_barras }}</code></td>
+                                <td>{{ protocolo.numero_protocolo or "-" }}</td>
+                                <td>{{ protocolo.cliente_paciente or "-" }}</td>
+                                <td>{{ protocolo.data_atendimento.strftime('%d/%m/%Y') if protocolo.data_atendimento else "-" }}</td>
+                                <td>{{ protocolo.data_cadastro.strftime('%d/%m/%Y %H:%M') }}</td>
+                                <td>
+                                    <form method="POST" action="/protocolos/{{ protocolo.id }}/excluir" style="display: inline;">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" 
+                                                data-confirm="Tem certeza que deseja excluir o protocolo {{ protocolo.codigo_barras }}?"
+                                                title="Excluir protocolo">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-info text-center">
+                    <i class="bi bi-info-circle"></i> Nenhum protocolo neste lote ainda.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Histórico de Movimentações -->
+<div class="row mt-4">
+    <div class="col">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-clock-history"></i> Histórico de Movimentações</h5>
+            </div>
+            <div class="card-body">
+                {% if movimentacoes %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead>
+                            <tr>
+                                <th>Data/Hora</th>
+                                <th>Tipo</th>
+                                <th>Descrição</th>
+                                <th>Usuário</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for mov in movimentacoes %}
+                            <tr>
+                                <td>{{ mov.data_movimentacao.strftime('%d/%m/%Y %H:%M:%S') }}</td>
+                                <td>
+                                    <span class="badge bg-info">{{ mov.tipo }}</span>
+                                </td>
+                                <td>{{ mov.descricao }}</td>
+                                <td>
+                                    {% if mov.usuario %}
+                                        {{ mov.usuario.nome }} ({{ mov.usuario.login }})
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-info text-center mb-0">
+                    <i class="bi bi-info-circle"></i> Nenhuma movimentação registrada para este lote.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Criar Caixa - Sistema de Gestão de Protocolos{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1><i class="bi bi-plus-circle"></i> Criar Caixa</h1>
+        <p class="text-muted">Crie uma nova caixa para armazenar lotes</p>
+    </div>
+    <div class="col-auto">
+        <a href="/caixas/" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Voltar
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card">
+            <div class="card-body">
+                <form method="POST" action="/caixas/criar">
+                    <div class="mb-3">
+                        <label for="numero" class="form-label">
+                            Número da Caixa <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" class="form-control" id="numero" 
+                               name="numero" required autofocus>
+                        <div class="form-text">Número único para identificar a caixa</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="localizacao_fisica" class="form-label">Localização Física</label>
+                        <input type="text" class="form-control" id="localizacao_fisica" 
+                               name="localizacao_fisica" placeholder="Ex: Prateleira A-05, Setor B, etc.">
+                        <div class="form-text">Onde a caixa está armazenada fisicamente</div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="capacidade_maxima" class="form-label">Capacidade Máxima</label>
+                            <input type="number" class="form-control" id="capacidade_maxima" 
+                                   name="capacidade_maxima" value="100" min="1">
+                            <div class="form-text">Número máximo de protocolos que a caixa comporta</div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="descricao" class="form-label">Descrição</label>
+                        <input type="text" class="form-control" id="descricao" name="descricao">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="observacoes" class="form-label">Observações</label>
+                        <textarea class="form-control" id="observacoes" name="observacoes" rows="3"></textarea>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="/caixas/" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle"></i> Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Criar Caixa
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
