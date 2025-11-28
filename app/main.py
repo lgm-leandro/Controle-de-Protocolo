@@ -48,11 +48,12 @@ async def startup_event():
     """Executa migrações e cria usuário admin padrão ao iniciar"""
     # Executar migrações antigas (manter compatibilidade)
     try:
-        from app.migrations import migrate_add_login_field, migrate_add_lote_data_fechamento, migrate_change_protocolo_data_atendimento_to_datetime, migrate_remove_unique_codigo_barras
+        from app.migrations import migrate_add_login_field, migrate_add_lote_data_fechamento, migrate_change_protocolo_data_atendimento_to_datetime, migrate_remove_unique_codigo_barras, migrate_make_email_nullable
         migrate_add_login_field()
         migrate_add_lote_data_fechamento()
         migrate_change_protocolo_data_atendimento_to_datetime()
         migrate_remove_unique_codigo_barras()
+        migrate_make_email_nullable()  # Tornar email nullable
     except Exception as e:
         print(f"⚠️ Aviso na migração manual: {e}")
     

@@ -78,11 +78,73 @@ def migrate_add_login_field():
 
 
 def migrate_make_email_nullable():
-    """Torna campo email nullable"""
-    # SQLite não permite alterar NOT NULL diretamente
-    # Isso será tratado pelo modelo (email já é nullable no modelo)
-    # Mas precisamos garantir que o schema esteja atualizado
-    pass
+    """Torna campo email nullable no banco de dados"""
+    from sqlalchemy import text
+    from app.database import engine
+    
+    with engine.connect() as conn:
+        try:
+            # Verificar se a coluna email tem constraint NOT NULL
+            result = conn.execute(text("PRAGMA table_info(usuarios)"))
+            columns = {row[1]: (row[2], row[3]) for row in result}  # nome: (tipo, notnull)
+            
+            if 'email' in columns:
+                tipo, notnull = columns['email']
+                if notnull == 1:  # NOT NULL está ativo
+                    print("🔄 Tornando campo 'email' nullable na tabela usuarios...")
+                    
+                    # SQLite não permite ALTER COLUMN, então precisamos recriar a tabela
+                    # 1. Criar nova tabela com email nullable
+                    conn.execute(text("""
+                        CREATE TABLE usuarios_new (
+                            id INTEGER PRIMARY KEY,
+                            nome VARCHAR(100) NOT NULL,
+                            login VARCHAR(50) UNIQUE NOT NULL,
+                            email VARCHAR(100),
+                            senha_hash VARCHAR(255) NOT NULL,
+                            ativo BOOLEAN DEFAULT 1,
+                            data_criacao DATETIME DEFAULT CURRENT_TIMESTAMP
+                        )
+                    """))
+                    conn.commit()
+                    
+                    # 2. Copiar dados da tabela antiga para a nova
+                    conn.execute(text("""
+                        INSERT INTO usuarios_new (id, nome, login, email, senha_hash, ativo, data_criacao)
+                        SELECT id, nome, login, email, senha_hash, ativo, data_criacao
+                        FROM usuarios
+                    """))
+                    conn.commit()
+                    
+                    # 3. Dropar tabela antiga
+                    conn.execute(text("DROP TABLE usuarios"))
+                    conn.commit()
+                    
+                    # 4. Renomear nova tabela
+                    conn.execute(text("ALTER TABLE usuarios_new RENAME TO usuarios"))
+                    conn.commit()
+                    
+                    # 5. Recriar índices e constraints
+                    try:
+                        conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_usuarios_login ON usuarios(login)"))
+                        conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_usuarios_email ON usuarios(email) WHERE email IS NOT NULL"))
+                        conn.commit()
+                    except Exception as e:
+                        print(f"⚠️ Aviso ao recriar índices: {e}")
+                    
+                    print("✅ Campo 'email' agora é nullable!")
+                else:
+                    print("✅ Campo 'email' já é nullable")
+            else:
+                print("⚠️ Campo 'email' não encontrado na tabela usuarios")
+                
+        except Exception as e:
+            print(f"⚠️ Erro ao migrar email para nullable: {e}")
+            try:
+                conn.rollback()
+            except:
+                pass
+            # Não levantar erro para não bloquear inicialização
 
 
 def migrate_add_lote_data_fechamento():

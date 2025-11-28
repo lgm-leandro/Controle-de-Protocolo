@@ -161,7 +161,14 @@ async def editar_usuario(
         # Atualizar dados
         usuario.nome = nome
         usuario.login = login
-        usuario.email = email.strip() if email and email.strip() else None
+        
+        # Atualizar email: se fornecido, atualiza; se vazio, define como None
+        if email and email.strip():
+            usuario.email = email.strip()
+        else:
+            # Se campo vazio, definir como None (o banco deve permitir após migração)
+            usuario.email = None
+        
         usuario.ativo = ativo_bool
         
         # Atualizar senha se fornecida
