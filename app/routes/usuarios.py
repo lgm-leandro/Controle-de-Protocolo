@@ -41,45 +41,61 @@ async def criar_usuario(
     login: str = Form(...),
     email: str = Form(None),
     senha: str = Form(...),
-    ativo: bool = Form(True),
+    ativo: Optional[str] = Form(None),
     db: Session = Depends(get_db)
 ):
     """Cria novo usuário"""
-    # Verificar se login já existe
-    usuario_existente = db.query(Usuario).filter(Usuario.login == login).first()
-    if usuario_existente:
-        error = "Login já cadastrado"
-        return templates.TemplateResponse(
-            "usuarios/criar.html",
-            {"request": request, "error": error, "nome": nome, "login": login, "email": email or ""},
-            status_code=400
-        )
-    
-    # Verificar email se fornecido
-    if email and email.strip():
-        usuario_email = db.query(Usuario).filter(Usuario.email == email).first()
-        if usuario_email:
-            error = "Email já cadastrado"
+    try:
+        # Converter ativo de string para bool (checkbox HTML envia "true" ou None)
+        ativo_bool = ativo is not None and ativo.lower() in ("true", "1", "on")
+        
+        # Verificar se login já existe
+        usuario_existente = db.query(Usuario).filter(Usuario.login == login).first()
+        if usuario_existente:
+            error = "Login já cadastrado"
             return templates.TemplateResponse(
                 "usuarios/criar.html",
-                {"request": request, "error": error, "nome": nome, "login": login, "email": email},
+                {"request": request, "error": error, "nome": nome, "login": login, "email": email or ""},
                 status_code=400
             )
+        
+        # Verificar email se fornecido
+        if email and email.strip():
+            usuario_email = db.query(Usuario).filter(Usuario.email == email).first()
+            if usuario_email:
+                error = "Email já cadastrado"
+                return templates.TemplateResponse(
+                    "usuarios/criar.html",
+                    {"request": request, "error": error, "nome": nome, "login": login, "email": email},
+                    status_code=400
+                )
+        
+        # Criar usuário
+        usuario = Usuario(
+            nome=nome,
+            login=login,
+            email=email.strip() if email and email.strip() else None,
+            senha_hash=get_password_hash(senha),
+            ativo=ativo_bool
+        )
+        
+        db.add(usuario)
+        db.commit()
+        db.refresh(usuario)
+        
+        return RedirectResponse(url="/usuarios/", status_code=302)
     
-    # Criar usuário
-    usuario = Usuario(
-        nome=nome,
-        login=login,
-        email=email.strip() if email and email.strip() else None,
-        senha_hash=get_password_hash(senha),
-        ativo=ativo
-    )
-    
-    db.add(usuario)
-    db.commit()
-    db.refresh(usuario)
-    
-    return RedirectResponse(url="/usuarios/", status_code=302)
+    except Exception as e:
+        db.rollback()
+        import traceback
+        error_detail = traceback.format_exc()
+        print(f"ERRO ao criar usuário: {error_detail}")
+        error = f"Erro ao criar usuário: {str(e)}"
+        return templates.TemplateResponse(
+            "usuarios/criar.html",
+            {"request": request, "error": error, "nome": nome or "", "login": login or "", "email": email or ""},
+            status_code=500
+        )
 
 @router.get("/{usuario_id}/editar", response_class=HTMLResponse)
 async def editar_usuario_page(usuario_id: int, request: Request, db: Session = Depends(get_db)):
@@ -103,55 +119,76 @@ async def editar_usuario(
     login: str = Form(...),
     email: str = Form(None),
     senha: Optional[str] = Form(None),
-    ativo: bool = Form(True),
+    ativo: Optional[str] = Form(None),
     db: Session = Depends(get_db)
 ):
     """Edita usuário"""
-    usuario = db.query(Usuario).filter(Usuario.id == usuario_id).first()
-    if not usuario:
-        raise HTTPException(status_code=404, detail="Usuário não encontrado")
-    
-    # Verificar se login já existe em outro usuário
-    usuario_login = db.query(Usuario).filter(
-        Usuario.login == login,
-        Usuario.id != usuario_id
-    ).first()
-    if usuario_login:
-        error = "Login já cadastrado para outro usuário"
-        return templates.TemplateResponse(
-            "usuarios/editar.html",
-            {"request": request, "usuario": usuario, "error": error},
-            status_code=400
-        )
-    
-    # Verificar email se fornecido
-    if email and email.strip():
-        usuario_email = db.query(Usuario).filter(
-            Usuario.email == email,
+    try:
+        usuario = db.query(Usuario).filter(Usuario.id == usuario_id).first()
+        if not usuario:
+            raise HTTPException(status_code=404, detail="Usuário não encontrado")
+        
+        # Converter ativo de string para bool (checkbox HTML envia "true" ou None)
+        ativo_bool = ativo is not None and ativo.lower() in ("true", "1", "on")
+        
+        # Verificar se login já existe em outro usuário
+        usuario_login = db.query(Usuario).filter(
+            Usuario.login == login,
             Usuario.id != usuario_id
         ).first()
-        if usuario_email:
-            error = "Email já cadastrado para outro usuário"
+        if usuario_login:
+            error = "Login já cadastrado para outro usuário"
             return templates.TemplateResponse(
                 "usuarios/editar.html",
                 {"request": request, "usuario": usuario, "error": error},
                 status_code=400
             )
+        
+        # Verificar email se fornecido
+        if email and email.strip():
+            usuario_email = db.query(Usuario).filter(
+                Usuario.email == email,
+                Usuario.id != usuario_id
+            ).first()
+            if usuario_email:
+                error = "Email já cadastrado para outro usuário"
+                return templates.TemplateResponse(
+                    "usuarios/editar.html",
+                    {"request": request, "usuario": usuario, "error": error},
+                    status_code=400
+                )
+        
+        # Atualizar dados
+        usuario.nome = nome
+        usuario.login = login
+        usuario.email = email.strip() if email and email.strip() else None
+        usuario.ativo = ativo_bool
+        
+        # Atualizar senha se fornecida
+        if senha and senha.strip():
+            usuario.senha_hash = get_password_hash(senha)
+        
+        db.commit()
+        db.refresh(usuario)
+        
+        return RedirectResponse(url="/usuarios/", status_code=302)
     
-    # Atualizar dados
-    usuario.nome = nome
-    usuario.login = login
-    usuario.email = email.strip() if email and email.strip() else None
-    usuario.ativo = ativo
-    
-    # Atualizar senha se fornecida
-    if senha and senha.strip():
-        usuario.senha_hash = get_password_hash(senha)
-    
-    db.commit()
-    db.refresh(usuario)
-    
-    return RedirectResponse(url="/usuarios/", status_code=302)
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        import traceback
+        error_detail = traceback.format_exc()
+        print(f"ERRO ao editar usuário: {error_detail}")
+        
+        # Tentar recarregar usuário para exibir na página de erro
+        usuario = db.query(Usuario).filter(Usuario.id == usuario_id).first()
+        error = f"Erro ao salvar alterações: {str(e)}"
+        return templates.TemplateResponse(
+            "usuarios/editar.html",
+            {"request": request, "usuario": usuario, "error": error},
+            status_code=500
+        )
 
 @router.post("/{usuario_id}/ativar")
 async def ativar_usuario(usuario_id: int, db: Session = Depends(get_db)):

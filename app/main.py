@@ -20,9 +20,13 @@ app = FastAPI(
     description="Sistema de Gestão de Protocolos de Atendimento"
 )
 
-# Configurar arquivos estáticos e templates
+# Configurar arquivos estáticos e templates (ANTES do middleware)
 app.mount("/static", StaticFiles(directory=str(settings.STATIC_DIR)), name="static")
 from app.templates_config import templates
+
+# Middleware de autenticação obrigatória
+from app.middleware import AuthMiddleware
+app.add_middleware(AuthMiddleware)
 
 # Importar rotas
 from app.routes import auth, protocolos, lotes, caixas, dashboard, relatorios, usuarios, rastreabilidade, importacao, admin
@@ -85,8 +89,20 @@ async def startup_event():
 
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
-    """Página inicial - redireciona para dashboard"""
-    return templates.TemplateResponse("index.html", {"request": request})
+    """Página inicial - redireciona para login"""
+    from fastapi.responses import RedirectResponse
+    from app.auth import get_current_user_from_cookie
+    from app.database import get_db
+    
+    db = next(get_db())
+    try:
+        user = get_current_user_from_cookie(request, db)
+        if user:
+            return RedirectResponse(url="/dashboard", status_code=302)
+        else:
+            return RedirectResponse(url="/auth/login", status_code=302)
+    finally:
+        db.close()
 
 if __name__ == "__main__":
     uvicorn.run(

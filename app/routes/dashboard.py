@@ -7,7 +7,6 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func
 from app.database import get_db
 from app.models import Protocolo, Lote, Caixa, Usuario
-from app.auth import get_current_user_optional
 from app.templates_config import templates
 
 router = APIRouter()
@@ -15,6 +14,7 @@ router = APIRouter()
 @router.get("/dashboard", response_class=HTMLResponse)
 async def dashboard(request: Request, db: Session = Depends(get_db)):
     """Página principal do dashboard"""
+    # Usuário já validado pelo middleware
     # Estatísticas
     total_protocolos = db.query(func.count(Protocolo.id)).scalar() or 0
     total_lotes = db.query(func.count(Lote.id)).scalar() or 0

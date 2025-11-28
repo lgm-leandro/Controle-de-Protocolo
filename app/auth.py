@@ -79,40 +79,46 @@ def get_current_user_optional(
         return None
 
 def get_current_user_from_cookie(request: Request, db: Session = Depends(get_db)) -> Optional[Usuario]:
-    """Obtém o usuário atual a partir do cookie de autenticação"""
+    """Obtém o usuário atual a partir do cookie de autenticação (retorna None se não autenticado)"""
     token = request.cookies.get("access_token")
     if not token:
-        # Fallback: retornar primeiro admin ativo se não houver cookie
-        # Isso permite desenvolvimento mais fácil
-        admin = db.query(Usuario).filter(Usuario.login == "admin", Usuario.ativo == True).first()
-        if admin:
-            return admin
         return None
     
     try:
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
         user_id = payload.get("sub")
         if user_id is None:
-            # Fallback para admin
-            admin = db.query(Usuario).filter(Usuario.login == "admin", Usuario.ativo == True).first()
-            if admin:
-                return admin
             return None
         
         user = db.query(Usuario).filter(Usuario.id == int(user_id)).first()
         if user and user.ativo:
             return user
-        # Fallback para admin se usuário não encontrado ou inativo
-        admin = db.query(Usuario).filter(Usuario.login == "admin", Usuario.ativo == True).first()
-        if admin:
-            return admin
-    except (JWTError, ValueError, TypeError) as e:
-        # Em caso de erro, tentar usar admin como fallback
-        admin = db.query(Usuario).filter(Usuario.login == "admin", Usuario.ativo == True).first()
-        if admin:
-            return admin
+    except (JWTError, ValueError, TypeError):
+        pass
     
     return None
+
+def get_current_user_required(request: Request, db: Session = Depends(get_db)) -> Usuario:
+    """Obtém o usuário atual OBRIGANDO autenticação. Redireciona para login se não autenticado."""
+    from fastapi.responses import RedirectResponse
+    
+    token = request.cookies.get("access_token")
+    if not token:
+        raise HTTPException(status_code=status.HTTP_302_FOUND, headers={"Location": "/auth/login"})
+    
+    try:
+        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        user_id = payload.get("sub")
+        if user_id is None:
+            raise HTTPException(status_code=status.HTTP_302_FOUND, headers={"Location": "/auth/login"})
+        
+        user = db.query(Usuario).filter(Usuario.id == int(user_id)).first()
+        if not user or not user.ativo:
+            raise HTTPException(status_code=status.HTTP_302_FOUND, headers={"Location": "/auth/login"})
+        
+        return user
+    except (JWTError, ValueError, TypeError):
+        raise HTTPException(status_code=status.HTTP_302_FOUND, headers={"Location": "/auth/login"})
 
 # Função para criar usuário inicial (admin)
 def create_default_admin(db: Session):
