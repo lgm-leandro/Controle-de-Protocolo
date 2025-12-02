@@ -125,15 +125,60 @@ def create_default_admin(db: Session):
     """Cria usuário admin padrão se não existir"""
     admin = db.query(Usuario).filter(Usuario.login == "admin").first()
     if not admin:
+        # Admin tem acesso a tudo (permissoes None = acesso total)
         admin = Usuario(
             nome="Administrador",
             login="admin",
             email=None,
             senha_hash=get_password_hash("admin123"),
-            ativo=True
+            ativo=True,
+            permissoes=None  # None = acesso total
         )
         db.add(admin)
         db.commit()
         db.refresh(admin)
     return admin
+
+def usuario_tem_permissao(usuario: Usuario, permissao: str) -> bool:
+    """Verifica se o usuário tem permissão para acessar um menu"""
+    # Se não tem permissões definidas (None), tem acesso total (admin)
+    if usuario.permissoes is None:
+        return True
+    
+    # Se permissões está vazio, não tem acesso a nada
+    if not usuario.permissoes:
+        return False
+    
+    # Verifica se a permissão está na lista
+    return usuario.permissoes.get(permissao, False)
+
+def get_menus_disponiveis() -> dict:
+    """Retorna lista de todos os menus disponíveis no sistema"""
+    return {
+        "protocolos": {
+            "nome": "Protocolos",
+            "subitems": {
+                "dashboard": "Dashboard",
+                "listar": "Listar Protocolos",
+                "cadastro_rapido": "Cadastro Rápido",
+                "pesquisar": "Pesquisar",
+                "lotes": "Lotes",
+                "caixas": "Caixas",
+                "importar": "Importar Dados",
+                "relatorios": "Relatórios"
+            }
+        },
+        "pendencias": {
+            "nome": "Pendências",
+            "subitems": {}
+        },
+        "cobrancas": {
+            "nome": "Cobranças Particulares",
+            "subitems": {}
+        },
+        "usuarios": {
+            "nome": "Usuários",
+            "subitems": {}
+        }
+    }
 

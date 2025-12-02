@@ -13,7 +13,8 @@ def gerar_etiqueta_lote_pdf(
     numero_caixa: str = None,
     data_criacao: datetime = None,
     usuario_nome: str = None,
-    usuario_email: str = None
+    usuario_email: str = None,
+    descricao: str = None
 ) -> BytesIO:
     """
     Gera PDF de etiqueta para lote no tamanho 50x25mm
@@ -24,6 +25,7 @@ def gerar_etiqueta_lote_pdf(
         data_criacao: Data de criação do lote
         usuario_nome: Nome do usuário
         usuario_email: Email do usuário (usado se nome não disponível)
+        descricao: Descrição do lote (opcional)
     
     Returns:
         BytesIO: Buffer com o PDF gerado
@@ -53,35 +55,67 @@ def gerar_etiqueta_lote_pdf(
     c.setFillColor(black)
     
     # 1. NÚMERO DO LOTE (grande, centralizado no topo)
-    c.setFont("Helvetica-Bold", 11)
-    text_width = c.stringWidth(numero_lote, "Helvetica-Bold", 11)
+    c.setFont("Helvetica-Bold", 10)
+    text_width = c.stringWidth(numero_lote, "Helvetica-Bold", 10)
     x_lote = margin_left + (usable_width - text_width) / 2
-    y_lote = height - margin_top - 5 * mm
+    y_lote = height - margin_top - 3.5 * mm
     c.drawString(x_lote, y_lote, numero_lote)
     
-    # 2. CAIXA (menor, alinhado à esquerda)
-    if numero_caixa:
-        c.setFont("Helvetica", 8)
-        texto_caixa = f"Caixa: {numero_caixa}"
-        c.drawString(margin_left, y_lote - 6 * mm, texto_caixa)
+    # 2. DESCRIÇÃO (se houver, abaixo do número do lote, em fonte pequena)
+    y_atual = y_lote - 3.5 * mm
+    if descricao and descricao.strip():
+        c.setFont("Helvetica", 5)
+        # Quebrar descrição em múltiplas linhas se necessário
+        max_width = usable_width - 1 * mm
+        palavras = descricao.strip().split()
+        linhas = []
+        linha_atual = ""
+        
+        for palavra in palavras:
+            teste_linha = linha_atual + (" " if linha_atual else "") + palavra
+            if c.stringWidth(teste_linha, "Helvetica", 5) <= max_width:
+                linha_atual = teste_linha
+            else:
+                if linha_atual:
+                    linhas.append(linha_atual)
+                linha_atual = palavra
+        
+        if linha_atual:
+            linhas.append(linha_atual)
+        
+        # Limitar a 2 linhas para não ocupar muito espaço
+        for i, linha in enumerate(linhas[:2]):
+            c.drawString(margin_left, y_atual - (i * 2.5 * mm), linha)
+        
+        if len(linhas) > 2:
+            # Indicar que há mais texto
+            c.drawString(margin_left, y_atual - 5 * mm, "...")
+        
+        y_atual = y_atual - (len(linhas[:2]) * 2.5 * mm) - 1.5 * mm
     
-    # 3. DATA (menor, alinhado à esquerda)
+    # 3. CAIXA (menor, alinhado à esquerda)
+    if numero_caixa:
+        c.setFont("Helvetica", 7)
+        texto_caixa = f"Caixa:{numero_caixa}"
+        c.drawString(margin_left, y_atual - 2.5 * mm, texto_caixa)
+        y_atual = y_atual - 3.5 * mm
+    
+    # 4. DATA (menor, alinhado à esquerda)
     if data_criacao:
         c.setFont("Helvetica", 6)
         # Formatar data: MM/DD/YYYY HH:MM:SS AM/PM (formato da imagem)
         data_formatada = data_criacao.strftime("%m/%d/%Y %I:%M:%S %p")
         texto_data = f"Data: {data_formatada}"
-        y_data = y_lote - 10 * mm if numero_caixa else y_lote - 6 * mm
-        c.drawString(margin_left, y_data, texto_data)
+        c.drawString(margin_left, y_atual - 2.5 * mm, texto_data)
+        y_atual = y_atual - 3.5 * mm
     
-    # 4. USUÁRIO (menor, alinhado à esquerda)
+    # 5. USUÁRIO (menor, alinhado à esquerda)
     if usuario_nome or usuario_email:
         c.setFont("Helvetica", 6)
         usuario_texto = usuario_email if usuario_email else (usuario_nome if usuario_nome else "")
         if usuario_texto:
             texto_usuario = f"Usuário: {usuario_texto}"
-            y_usuario = y_lote - 14 * mm if numero_caixa and data_criacao else (y_lote - 10 * mm if numero_caixa or data_criacao else y_lote - 6 * mm)
-            c.drawString(margin_left, y_usuario, texto_usuario)
+            c.drawString(margin_left, y_atual - 2.5 * mm, texto_usuario)
     
     # Finalizar PDF
     c.save()

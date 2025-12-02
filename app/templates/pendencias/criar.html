@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+
+{% block title %}Nova Pendência - Sistema de Gestão de Faturamento{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1><i class="bi bi-plus-circle"></i> Nova Pendência</h1>
+        <p class="text-muted">Cadastre uma nova pendência no sistema</p>
+    </div>
+    <div class="col-auto">
+        <a href="/pendencias/" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Voltar
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-10 mx-auto">
+        <div class="card">
+            <div class="card-body">
+                <form method="POST" action="/pendencias/criar">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="data" class="form-label">Data do Atendimento <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" id="data" name="data" required>
+                            <div class="form-text">Data em que ocorreu o atendimento</div>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="unidade" class="form-label">Unidade</label>
+                            <input type="text" class="form-control" id="unidade" name="unidade" 
+                                   list="unidades-list" placeholder="Nome da unidade/filial">
+                            <datalist id="unidades-list">
+                                {% for unidade in unidades %}
+                                <option value="{{ unidade }}">
+                                {% endfor %}
+                            </datalist>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="atendimento" class="form-label">Número do Atendimento <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="atendimento" name="atendimento" 
+                                   placeholder="Ex: 14-8173, 1-59767" required>
+                            <div class="form-text">Código identificador do atendimento</div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="convenio" class="form-label">Convênio <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="convenio" name="convenio" 
+                                   list="convenios-list" placeholder="Ex: Unimed, SC Saude" required>
+                            <datalist id="convenios-list">
+                                {% for conv in convenios %}
+                                <option value="{{ conv }}">
+                                {% endfor %}
+                            </datalist>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="recepcao" class="form-label">Recepção <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="recepcao" name="recepcao" 
+                                   list="recepcionistas-list" placeholder="Nome da recepcionista" required>
+                            <datalist id="recepcionistas-list">
+                                {% for recep in recepcionistas %}
+                                <option value="{{ recep }}">
+                                {% endfor %}
+                            </datalist>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="motivo" class="form-label">Motivo da Pendência <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="motivo" name="motivo" 
+                               list="motivos-list" placeholder="Ex: Carteirinha vencida, Autorização cancelada" required>
+                        <datalist id="motivos-list">
+                            {% for motivo in motivos %}
+                            <option value="{{ motivo }}">
+                            {% endfor %}
+                        </datalist>
+                        <div class="form-text">Razão principal da pendência</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="descricao" class="form-label">Descrição</label>
+                        <textarea class="form-control" id="descricao" name="descricao" rows="3" 
+                                  placeholder="Descrição adicional sobre a pendência"></textarea>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="valor" class="form-label">Valor (R$)</label>
+                            <input type="text" class="form-control" id="valor" name="valor" 
+                                   placeholder="Ex: 819,39 ou 819.39">
+                            <div class="form-text">Valor monetário da pendência</div>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="status" class="form-label">Status</label>
+                            <select class="form-select" id="status" name="status">
+                                <option value="pendente" selected>Pendente</option>
+                                <option value="em_andamento">Em Andamento</option>
+                                <option value="resolvida">Resolvida</option>
+                                <option value="cancelada">Cancelada</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="observacoes" class="form-label">Observações</label>
+                        <textarea class="form-control" id="observacoes" name="observacoes" rows="3" 
+                                  placeholder="Observações gerais sobre a pendência"></textarea>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="/pendencias/" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle"></i> Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Salvar Pendência
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Máscara para valor monetário
+    document.getElementById('valor').addEventListener('input', function(e) {
+        let value = e.target.value.replace(/\D/g, '');
+        if (value) {
+            value = (parseInt(value) / 100).toFixed(2).replace('.', ',');
+            value = value.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            e.target.value = value;
+        }
+    });
+    
+    // Definir data padrão como hoje
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('data').value = today;
+</script>
+{% endblock %}
+

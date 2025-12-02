@@ -33,35 +33,49 @@ async def login(
     db: Session = Depends(get_db)
 ):
     """Autentica usuário"""
-    user = db.query(Usuario).filter(Usuario.login == login).first()
-    
-    if not user or not verify_password(senha, user.senha_hash):
-        error = "Login ou senha incorretos"
+    try:
+        user = db.query(Usuario).filter(Usuario.login == login).first()
+        
+        if not user or not verify_password(senha, user.senha_hash):
+            error = "Login ou senha incorretos"
+            return templates.TemplateResponse(
+                "auth/login.html",
+                {"request": request, "error": error},
+                status_code=status.HTTP_401_UNAUTHORIZED
+            )
+        
+        if not user.ativo:
+            error = "Usuário inativo"
+            return templates.TemplateResponse(
+                "auth/login.html",
+                {"request": request, "error": error},
+                status_code=status.HTTP_403_FORBIDDEN
+            )
+        
+        # Criar token
+        access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+        access_token = create_access_token(
+            data={"sub": str(user.id)},
+            expires_delta=access_token_expires
+        )
+        
+        # Redirecionar para dashboard
+        response = RedirectResponse(url="/dashboard", status_code=status.HTTP_302_FOUND)
+        response.set_cookie(key="access_token", value=access_token, httponly=True, max_age=2592000)
+        return response
+        
+    except Exception as e:
+        import traceback
+        error_detail = traceback.format_exc()
+        print(f"❌ ERRO ao fazer login: {error_detail}")
+        
+        # Retornar página de login com erro
+        error = f"Erro ao fazer login: {str(e)}"
         return templates.TemplateResponse(
             "auth/login.html",
             {"request": request, "error": error},
-            status_code=status.HTTP_401_UNAUTHORIZED
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
-    
-    if not user.ativo:
-        error = "Usuário inativo"
-        return templates.TemplateResponse(
-            "auth/login.html",
-            {"request": request, "error": error},
-            status_code=status.HTTP_403_FORBIDDEN
-        )
-    
-    # Criar token
-    access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
-    access_token = create_access_token(
-        data={"sub": str(user.id)},
-        expires_delta=access_token_expires
-    )
-    
-    # Redirecionar para dashboard
-    response = RedirectResponse(url="/dashboard", status_code=status.HTTP_302_FOUND)
-    response.set_cookie(key="access_token", value=access_token, httponly=True, max_age=2592000)
-    return response
 
 @router.get("/logout")
 async def logout():

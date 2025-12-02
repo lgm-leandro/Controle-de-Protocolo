@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}Editar Pendência - Sistema de Gestão de Faturamento{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1><i class="bi bi-pencil"></i> Editar Pendência #{{ pendencia.id }}</h1>
+        <p class="text-muted">Atendimento: <strong>{{ pendencia.atendimento }}</strong></p>
+    </div>
+    <div class="col-auto">
+        <a href="/pendencias/{{ pendencia.id }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Voltar
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-10 mx-auto">
+        <div class="card">
+            <div class="card-body">
+                <form method="POST" action="/pendencias/{{ pendencia.id }}/editar">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="data" class="form-label">Data do Atendimento <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" id="data" name="data" 
+                                   value="{{ pendencia.data.strftime('%Y-%m-%d') if pendencia.data else '' }}" required>
+                            <div class="form-text">Data em que ocorreu o atendimento</div>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="unidade" class="form-label">Unidade</label>
+                            <input type="text" class="form-control" id="unidade" name="unidade" 
+                                   list="unidades-list" value="{{ pendencia.unidade or '' }}" placeholder="Nome da unidade/filial">
+                            <datalist id="unidades-list">
+                                {% for unidade in unidades %}
+                                <option value="{{ unidade }}">
+                                {% endfor %}
+                            </datalist>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="atendimento" class="form-label">Número do Atendimento <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="atendimento" name="atendimento" 
+                                   value="{{ pendencia.atendimento }}" required>
+                            <div class="form-text">Código identificador do atendimento</div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="convenio" class="form-label">Convênio <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="convenio" name="convenio" 
+                                   list="convenios-list" value="{{ pendencia.convenio }}" required>
+                            <datalist id="convenios-list">
+                                {% for conv in convenios %}
+                                <option value="{{ conv }}">
+                                {% endfor %}
+                            </datalist>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="recepcao" class="form-label">Recepção <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="recepcao" name="recepcao" 
+                                   list="recepcionistas-list" value="{{ pendencia.recepcao }}" required>
+                            <datalist id="recepcionistas-list">
+                                {% for recep in recepcionistas %}
+                                <option value="{{ recep }}">
+                                {% endfor %}
+                            </datalist>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="motivo" class="form-label">Motivo da Pendência <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="motivo" name="motivo" 
+                               list="motivos-list" value="{{ pendencia.motivo }}" required>
+                        <datalist id="motivos-list">
+                            {% for motivo in motivos %}
+                            <option value="{{ motivo }}">
+                            {% endfor %}
+                        </datalist>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="descricao" class="form-label">Descrição</label>
+                        <textarea class="form-control" id="descricao" name="descricao" rows="3">{{ pendencia.descricao or '' }}</textarea>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="valor" class="form-label">Valor (R$)</label>
+                            <input type="text" class="form-control" id="valor" name="valor" 
+                                   value="{% if pendencia.valor %}{{ '%.2f'|format(pendencia.valor|float) }}{% endif %}">
+                        </div>
+                        
+                        <div class="col-md-4 mb-3">
+                            <label for="status" class="form-label">Status <span class="text-danger">*</span></label>
+                            <select class="form-select" id="status" name="status" required>
+                                <option value="pendente" {% if pendencia.status == "pendente" %}selected{% endif %}>Pendente</option>
+                                <option value="em_andamento" {% if pendencia.status == "em_andamento" %}selected{% endif %}>Em Andamento</option>
+                                <option value="resolvida" {% if pendencia.status == "resolvida" %}selected{% endif %}>Resolvida</option>
+                                <option value="cancelada" {% if pendencia.status == "cancelada" %}selected{% endif %}>Cancelada</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-4 mb-3">
+                            <label for="usuario_responsavel_id" class="form-label">Responsável</label>
+                            <select class="form-select" id="usuario_responsavel_id" name="usuario_responsavel_id">
+                                <option value="">Nenhum</option>
+                                {% for usuario in usuarios %}
+                                <option value="{{ usuario.id }}" {% if pendencia.usuario_responsavel_id == usuario.id %}selected{% endif %}>
+                                    {{ usuario.nome }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="observacoes" class="form-label">Observações</label>
+                        <textarea class="form-control" id="observacoes" name="observacoes" rows="3">{{ pendencia.observacoes or '' }}</textarea>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="/pendencias/{{ pendencia.id }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle"></i> Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Salvar Alterações
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Máscara para valor monetário
+    document.getElementById('valor').addEventListener('input', function(e) {
+        let value = e.target.value.replace(/\D/g, '');
+        if (value) {
+            value = (parseInt(value) / 100).toFixed(2).replace('.', ',');
+            value = value.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            e.target.value = value;
+        }
+    });
+</script>
+{% endblock %}
+

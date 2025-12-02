@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block title %}Editar Cobrança - Sistema de Gestão de Faturamento{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1><i class="bi bi-pencil"></i> Editar Cobrança #{{ cobranca.id }}</h1>
+        <p class="text-muted">Atendimento: <strong>{{ cobranca.atendimento }}</strong></p>
+    </div>
+    <div class="col-auto">
+        <a href="/cobrancas/{{ cobranca.id }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Voltar
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-10 mx-auto">
+        <div class="card">
+            <div class="card-body">
+                <form method="POST" action="/cobrancas/{{ cobranca.id }}/editar">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="data" class="form-label">Data do Atendimento <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" id="data" name="data" 
+                                   value="{{ cobranca.data.strftime('%Y-%m-%d') if cobranca.data else '' }}" required>
+                            <div class="form-text">Data em que ocorreu o atendimento</div>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="unidade" class="form-label">Unidade</label>
+                            <input type="text" class="form-control" id="unidade" name="unidade" 
+                                   list="unidades-list" value="{{ cobranca.unidade or '' }}" placeholder="Nome da unidade/filial">
+                            <datalist id="unidades-list">
+                                {% for unidade in unidades %}
+                                <option value="{{ unidade }}">
+                                {% endfor %}
+                            </datalist>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="atendimento" class="form-label">Número do Atendimento <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="atendimento" name="atendimento" 
+                                   value="{{ cobranca.atendimento }}" required>
+                            <div class="form-text">Código identificador do atendimento</div>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="convenio" class="form-label">Convênio <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="convenio" name="convenio" 
+                                   list="convenios-list" value="{{ cobranca.convenio }}" required>
+                            <datalist id="convenios-list">
+                                {% for conv in convenios %}
+                                <option value="{{ conv }}">
+                                {% endfor %}
+                            </datalist>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="motivo" class="form-label">Motivo da Cobrança <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="motivo" name="motivo" 
+                               list="motivos-list" value="{{ cobranca.motivo }}" required>
+                        <datalist id="motivos-list">
+                            {% for motivo in motivos %}
+                            <option value="{{ motivo }}">
+                            {% endfor %}
+                        </datalist>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="descricao" class="form-label">Descrição</label>
+                        <textarea class="form-control" id="descricao" name="descricao" rows="3">{{ cobranca.descricao or '' }}</textarea>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="valor" class="form-label">Valor (R$)</label>
+                            <input type="text" class="form-control" id="valor" name="valor" 
+                                   value="{% if cobranca.valor %}{{ '%.2f'|format(cobranca.valor|float) }}{% endif %}">
+                        </div>
+                        
+                        <div class="col-md-4 mb-3">
+                            <label for="status" class="form-label">Status <span class="text-danger">*</span></label>
+                            <select class="form-select" id="status" name="status" required>
+                                <option value="pendente" {% if cobranca.status == "pendente" %}selected{% endif %}>Pendente</option>
+                                <option value="em_andamento" {% if cobranca.status == "em_andamento" %}selected{% endif %}>Em Andamento</option>
+                                <option value="resolvida" {% if cobranca.status == "resolvida" %}selected{% endif %}>Resolvida</option>
+                                <option value="cancelada" {% if cobranca.status == "cancelada" %}selected{% endif %}>Cancelada</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-4 mb-3">
+                            <label for="usuario_responsavel_id" class="form-label">Responsável</label>
+                            <select class="form-select" id="usuario_responsavel_id" name="usuario_responsavel_id">
+                                <option value="">Nenhum</option>
+                                {% for usuario in usuarios %}
+                                <option value="{{ usuario.id }}" {% if cobranca.usuario_responsavel_id == usuario.id %}selected{% endif %}>
+                                    {{ usuario.nome }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="/cobrancas/{{ cobranca.id }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle"></i> Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> Salvar Alterações
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+    // Máscara para valor monetário
+    document.getElementById('valor').addEventListener('input', function(e) {
+        let value = e.target.value.replace(/\D/g, '');
+        if (value) {
+            value = (parseInt(value) / 100).toFixed(2).replace('.', ',');
+            value = value.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            e.target.value = value;
+        }
+    });
+</script>
+{% endblock %}
+

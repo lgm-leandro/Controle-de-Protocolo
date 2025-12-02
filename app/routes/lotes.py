@@ -59,6 +59,7 @@ async def criar_lote_page(request: Request, db: Session = Depends(get_db)):
 async def criar_lote_api(
     request: Request,
     caixa_id: Optional[str] = Form(None),
+    descricao: str = Form(""),
     observacoes: str = Form(""),
     db: Session = Depends(get_db)
 ):
@@ -139,7 +140,8 @@ async def criar_lote_api(
             "id": lote.id,
             "numero": lote.numero,
             "quantidade_protocolos": lote.quantidade_protocolos,
-            "status": lote.status
+            "status": lote.status,
+            "descricao": lote.descricao or ""
         }
     }
 
@@ -147,6 +149,7 @@ async def criar_lote_api(
 async def criar_lote(
     request: Request,
     caixa_id: Optional[str] = Form(None),
+    descricao: str = Form(""),
     observacoes: str = Form(""),
     db: Session = Depends(get_db)
 ):
@@ -323,6 +326,7 @@ async def gerar_etiqueta_lote(lote_id: int, db: Session = Depends(get_db)):
     data_criacao = lote.data_criacao
     usuario_nome = usuario.nome if usuario else None
     usuario_email = usuario.email if usuario else None
+    descricao = lote.descricao if lote.descricao else None
     
     # Gerar PDF da etiqueta
     pdf_buffer = gerar_etiqueta_lote_pdf(
@@ -330,7 +334,8 @@ async def gerar_etiqueta_lote(lote_id: int, db: Session = Depends(get_db)):
         numero_caixa=numero_caixa,
         data_criacao=data_criacao,
         usuario_nome=usuario_nome,
-        usuario_email=usuario_email
+        usuario_email=usuario_email,
+        descricao=descricao
     )
     
     # Nome do arquivo

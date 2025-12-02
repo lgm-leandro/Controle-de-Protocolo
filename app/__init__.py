@@ -1,5 +1,5 @@
 """
-Sistema de Gestão de Protocolos de Atendimento
+Sistema de Gestão de Faturamento
 """
 __version__ = "1.0.0"
 

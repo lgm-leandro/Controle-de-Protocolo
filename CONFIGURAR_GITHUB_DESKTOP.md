@@ -16,7 +16,7 @@
 2. Clique no botão **"+"** (canto superior direito) → **"New repository"**
 3. Preencha:
    - **Repository name**: `controle-protocolos` (ou outro nome)
-   - **Description**: "Sistema de Gestão de Protocolos"
+   - **Description**: "Sistema de Gestão de Faturamento"
    - **Visibility**: Private (recomendado) ou Public
    - **NÃO marque** "Add a README file" (já temos)
    - **NÃO marque** "Add .gitignore" (já temos)
@@ -272,4 +272,5 @@ Agora você pode:
 **Dúvidas? Consulte os outros guias:**
 - `GUIA_RAPIDO_GITHUB.md` - Comandos Git básicos
 - `DESENVOLVIMENTO_SERVIDOR.md` - Workflow detalhado
+
 

@@ -10,8 +10,10 @@ from app.models import Usuario
 from app.auth import (
     get_password_hash,
     verify_password,
-    get_current_user_from_cookie
+    get_current_user_from_cookie,
+    get_menus_disponiveis
 )
+import json
 from app.templates_config import templates
 
 router = APIRouter()
@@ -104,9 +106,16 @@ async def editar_usuario_page(usuario_id: int, request: Request, db: Session = D
     if not usuario:
         raise HTTPException(status_code=404, detail="Usuário não encontrado")
     
+    menus_disponiveis = get_menus_disponiveis()
+    
+    # Usar método auxiliar para garantir permissões válidas
+    permissoes = usuario.get_permissoes_dict()
+    
     context = {
         "request": request,
-        "usuario": usuario
+        "usuario": usuario,
+        "menus_disponiveis": menus_disponiveis,
+        "permissoes": permissoes
     }
     
     return templates.TemplateResponse("usuarios/editar.html", context)
@@ -137,10 +146,20 @@ async def editar_usuario(
             Usuario.id != usuario_id
         ).first()
         if usuario_login:
+            # Recarregar dados para o template
+            menus_disponiveis = get_menus_disponiveis()
+            permissoes = usuario.get_permissoes_dict()
+            
             error = "Login já cadastrado para outro usuário"
             return templates.TemplateResponse(
                 "usuarios/editar.html",
-                {"request": request, "usuario": usuario, "error": error},
+                {
+                    "request": request, 
+                    "usuario": usuario, 
+                    "error": error,
+                    "menus_disponiveis": menus_disponiveis,
+                    "permissoes": permissoes
+                },
                 status_code=400
             )
         
@@ -151,10 +170,25 @@ async def editar_usuario(
                 Usuario.id != usuario_id
             ).first()
             if usuario_email:
+                # Recarregar dados para o template
+                menus_disponiveis = get_menus_disponiveis()
+                permissoes = {}
+                try:
+                    if usuario.permissoes is not None and isinstance(usuario.permissoes, dict):
+                        permissoes = usuario.permissoes
+                except:
+                    permissoes = {}
+                
                 error = "Email já cadastrado para outro usuário"
                 return templates.TemplateResponse(
                     "usuarios/editar.html",
-                    {"request": request, "usuario": usuario, "error": error},
+                    {
+                        "request": request, 
+                        "usuario": usuario, 
+                        "error": error,
+                        "menus_disponiveis": menus_disponiveis,
+                        "permissoes": permissoes
+                    },
                     status_code=400
                 )
         
@@ -175,6 +209,47 @@ async def editar_usuario(
         if senha and senha.strip():
             usuario.senha_hash = get_password_hash(senha)
         
+        # Processar permissões do formulário
+        try:
+            menus_disponiveis = get_menus_disponiveis()
+            permissoes = {}
+            
+            # Ler dados do formulário
+            form_data = dict(await request.form())
+            
+            # Processar cada menu disponível
+            for menu_key in menus_disponiveis.keys():
+                # Verificar se o menu principal está marcado
+                if form_data.get(f"perm_{menu_key}") == "on":
+                    permissoes[menu_key] = True
+                    
+                # Se tem subitens, processar cada um
+                if menus_disponiveis[menu_key].get("subitems"):
+                    sub_permissoes = {}
+                    for sub_key in menus_disponiveis[menu_key]["subitems"].keys():
+                        if form_data.get(f"perm_{menu_key}_{sub_key}") == "on":
+                            sub_permissoes[sub_key] = True
+                    if sub_permissoes:
+                        permissoes[f"{menu_key}_items"] = sub_permissoes
+                else:
+                    permissoes[menu_key] = False
+            
+            # Verificar checkbox de acesso total (admin)
+            acesso_total = form_data.get("acesso_total") == "on"
+            
+            # Se acesso total marcado ou nenhuma permissão específica, definir como None (admin)
+            if acesso_total or not any(permissoes.values()):
+                usuario.permissoes = None
+            else:
+                # Garantir que seja salvo como dicionário válido (SQLAlchemy JSON type faz a serialização)
+                usuario.permissoes = permissoes
+        except Exception as perm_error:
+            # Se houver erro ao processar permissões, manter as permissões existentes
+            print(f"⚠️ Erro ao processar permissões: {perm_error}")
+            import traceback
+            traceback.print_exc()
+            # Não falhar a atualização por causa das permissões
+        
         db.commit()
         db.refresh(usuario)
         
@@ -190,10 +265,23 @@ async def editar_usuario(
         
         # Tentar recarregar usuário para exibir na página de erro
         usuario = db.query(Usuario).filter(Usuario.id == usuario_id).first()
+        if not usuario:
+            raise HTTPException(status_code=404, detail="Usuário não encontrado")
+        
+        # Recarregar dados para o template
+        menus_disponiveis = get_menus_disponiveis()
+        permissoes = usuario.get_permissoes_dict()
+        
         error = f"Erro ao salvar alterações: {str(e)}"
         return templates.TemplateResponse(
             "usuarios/editar.html",
-            {"request": request, "usuario": usuario, "error": error},
+            {
+                "request": request, 
+                "usuario": usuario, 
+                "error": error,
+                "menus_disponiveis": menus_disponiveis,
+                "permissoes": permissoes
+            },
             status_code=500
         )
 

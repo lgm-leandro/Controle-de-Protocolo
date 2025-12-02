@@ -1,6 +1,6 @@
-# Sistema de Gestão de Protocolos de Atendimento
+# Sistema de Gestão de Faturamento
 
-Sistema web desenvolvido em **FastAPI** para gerenciamento completo de protocolos de atendimento, com controle de lotes e caixas físicas.
+Sistema web desenvolvido em **FastAPI** para gerenciamento completo de faturamento, protocolos de atendimento, com controle de lotes e caixas físicas.
 
 ## 🚀 Funcionalidades
 

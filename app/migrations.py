@@ -348,3 +348,27 @@ def migrate_remove_unique_codigo_barras():
                 pass
             # Não levantar erro para não bloquear inicialização
 
+
+def migrate_add_descricao_to_lote():
+    """Adiciona campo descricao à tabela lotes se não existir"""
+    with engine.connect() as conn:
+        try:
+            # Verificar se a coluna descricao já existe
+            result = conn.execute(text("PRAGMA table_info(lotes)"))
+            columns = [row[1] for row in result]
+            
+            if 'descricao' not in columns:
+                print("🔄 Adicionando campo 'descricao' à tabela lotes...")
+                conn.execute(text("ALTER TABLE lotes ADD COLUMN descricao TEXT"))
+                conn.commit()
+                print("✅ Campo 'descricao' adicionado com sucesso!")
+            else:
+                print("✅ Campo 'descricao' já existe na tabela lotes")
+                
+        except Exception as e:
+            print(f"⚠️ Erro ao migrar: {e}")
+            try:
+                conn.rollback()
+            except:
+                pass
+            # Não levantar erro para não bloquear inicialização

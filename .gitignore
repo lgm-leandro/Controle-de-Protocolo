@@ -42,6 +42,10 @@ uploads/*
 # Logs
 *.log
 
+# Checkpoints (backups)
+checkpoints/
+*.zip
+
 # Arquivos de configuração local
 .env
 config_local.py

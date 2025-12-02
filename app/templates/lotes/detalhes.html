@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Detalhes do Lote - Sistema de Gestão de Protocolos{% endblock %}
+{% block title %}Detalhes do Lote - Sistema de Gestão de Faturamento{% endblock %}
 
 {% block content %}
 <div class="row mb-4">
@@ -34,6 +34,10 @@
                 <p><strong>Protocolos:</strong> <span class="badge bg-secondary">{{ lote.quantidade_protocolos }}</span></p>
                 {% if lote.caixa %}
                 <p><strong>Caixa:</strong> <a href="/caixas/{{ lote.caixa.id }}">{{ lote.caixa.numero }}</a></p>
+                {% endif %}
+                {% if lote.descricao %}
+                <p><strong>Descrição:</strong></p>
+                <p class="text-muted">{{ lote.descricao }}</p>
                 {% endif %}
                 {% if lote.observacoes %}
                 <p><strong>Observações:</strong> {{ lote.observacoes }}</p>

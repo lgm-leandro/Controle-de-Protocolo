@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Cadastro Rápido - Sistema de Gestão de Protocolos{% endblock %}
+{% block title %}Cadastro Rápido - Sistema de Gestão de Faturamento{% endblock %}
 
 {% block content %}
 <div class="row mb-4">
@@ -46,6 +46,10 @@
                     <p class="mb-1"><strong>Número:</strong> <span id="lote_numero">-</span></p>
                     <p class="mb-1"><strong>Protocolos:</strong> <span id="lote_quantidade" class="badge bg-primary">0</span></p>
                     <p class="mb-1"><strong>Status:</strong> <span id="lote_status" class="badge bg-success">Aberto</span></p>
+                    <div id="lote_descricao_container" class="mt-2" style="display: none;">
+                        <p class="mb-0"><strong>Descrição:</strong></p>
+                        <p class="mb-0 small text-muted" id="lote_descricao">-</p>
+                    </div>
                     <div id="botao_etiqueta" class="mt-2" style="display: none;">
                         <a href="#" id="link_etiqueta" class="btn btn-sm btn-outline-primary w-100" target="_blank">
                             <i class="bi bi-printer"></i> Gerar Etiqueta PDF
@@ -56,6 +60,12 @@
                         document.getElementById('info_lote').style.display = 'block';
                         document.getElementById('lote_numero').textContent = '{{ lote_selecionado.numero }}';
                         document.getElementById('lote_quantidade').textContent = '{{ lote_selecionado.quantidade_protocolos }}';
+                        {% if lote_selecionado.descricao %}
+                        document.getElementById('lote_descricao').textContent = '{{ lote_selecionado.descricao }}';
+                        document.getElementById('lote_descricao_container').style.display = 'block';
+                        {% else %}
+                        document.getElementById('lote_descricao_container').style.display = 'none';
+                        {% endif %}
                         document.getElementById('botao_etiqueta').style.display = 'block';
                         document.getElementById('link_etiqueta').href = '/lotes/{{ lote_selecionado.id }}/etiqueta';
                         loteAtivoId = {{ lote_selecionado.id }};
@@ -138,6 +148,13 @@
                     <div class="form-text">
                         <a href="/caixas/criar" target="_blank">Criar nova caixa</a>
                     </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="modal_descricao" class="form-label">Descrição (opcional)</label>
+                    <textarea class="form-control" id="modal_descricao" rows="3" 
+                              placeholder="Digite uma descrição para este lote..."></textarea>
+                    <div class="form-text">Informações adicionais sobre o lote</div>
                 </div>
             </div>
             <div class="modal-footer">
@@ -340,6 +357,7 @@ function abrirModalCriarLote() {
 
 async function criarNovoLote() {
     const caixa_id = document.getElementById('modal_caixa_id').value;
+    const descricao = document.getElementById('modal_descricao').value;
     
     // Mostrar loading
     const btnSalvar = document.getElementById('btn_salvar_lote');
@@ -351,6 +369,9 @@ async function criarNovoLote() {
         const formData = new URLSearchParams();
         if (caixa_id) {
             formData.append('caixa_id', caixa_id);
+        }
+        if (descricao && descricao.trim()) {
+            formData.append('descricao', descricao.trim());
         }
         
         const response = await fetch('/lotes/criar/api', {

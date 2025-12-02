@@ -13,7 +13,7 @@
 2. Clique no botão **"+"** (canto superior direito) → **"New repository"**
 3. Preencha:
    - **Repository name**: `controle-protocolos` (ou outro nome de sua escolha)
-   - **Description**: "Sistema de Gestão de Protocolos de Atendimento"
+   - **Description**: "Sistema de Gestão de Faturamento"
    - **Visibility**: 
      - ✅ **Private** (recomendado - só você vê)
      - ⚪ Public (qualquer um pode ver)
@@ -39,7 +39,7 @@
 1. No **GitHub Desktop**, você verá os arquivos na aba **"Changes"**
 2. No campo **"Summary"** (parte inferior esquerda), digite:
    ```
-   Configuração inicial do sistema de gestão de protocolos
+   Configuração inicial do sistema de gestão de faturamento
    ```
 3. (Opcional) Adicione descrição no campo **"Description"**
 4. Clique em **"Commit to master"** (botão no canto inferior esquerdo)
@@ -280,4 +280,5 @@ O arquivo `.gitignore` já está configurado para **NÃO** enviar:
 **Dúvidas? Consulte também:**
 - `CONFIGURAR_GITHUB_DESKTOP.md` - Configuração inicial
 - `GUIA_RAPIDO_GITHUB.md` - Comandos Git básicos
+
 

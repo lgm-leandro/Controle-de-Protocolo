@@ -7,7 +7,7 @@ from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
     # Nome da aplicação
-    APP_NAME: str = "Sistema de Gestão de Protocolos"
+    APP_NAME: str = "Sistema de Gestão de Faturamento"
     APP_VERSION: str = "1.0.0"
     
     # Segurança

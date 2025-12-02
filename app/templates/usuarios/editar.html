@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Editar Usuário - Sistema de Gestão de Protocolos{% endblock %}
+{% block title %}Editar Usuário - Sistema de Gestão de Faturamento{% endblock %}
 
 {% block content %}
 <div class="row mb-4">
@@ -73,6 +73,58 @@
                         </div>
                     </div>
                     
+                    <hr class="my-4">
+                    
+                    <div class="mb-4">
+                        <h5 class="mb-3"><i class="bi bi-shield-lock"></i> Permissões de Acesso</h5>
+                        <p class="text-muted">Defina quais menus este usuário pode acessar no sistema</p>
+                        
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="acesso_total" 
+                                       name="acesso_total" {% if not permissoes %}checked{% endif %}>
+                                <label class="form-check-label fw-bold" for="acesso_total">
+                                    <i class="bi bi-star-fill text-warning"></i> Acesso Total (Administrador)
+                                </label>
+                                <small class="form-text text-muted d-block">
+                                    Quando marcado, o usuário terá acesso a todos os menus do sistema
+                                </small>
+                            </div>
+                        </div>
+                        
+                        <div id="permissoes-detalhadas" style="display: {% if not permissoes %}none{% else %}block{% endif %};">
+                            {% for menu_key, menu_info in menus_disponiveis.items() %}
+                            <div class="card mb-3">
+                                <div class="card-body">
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input menu-checkbox" type="checkbox" 
+                                               id="perm_{{ menu_key }}" name="perm_{{ menu_key }}"
+                                               {% if permissoes.get(menu_key) %}checked{% endif %}>
+                                        <label class="form-check-label fw-bold" for="perm_{{ menu_key }}">
+                                            {{ menu_info["nome"] }}
+                                        </label>
+                                    </div>
+                                    
+                                    {% if menu_info["subitems"] %}
+                                    <div class="ms-4">
+                                        {% for sub_key, sub_nome in menu_info["subitems"].items() %}
+                                        <div class="form-check">
+                                            <input class="form-check-input submenu-checkbox" type="checkbox" 
+                                                   id="perm_{{ menu_key }}_{{ sub_key }}" name="perm_{{ menu_key }}_{{ sub_key }}"
+                                                   {% if permissoes.get(menu_key + '_items') and permissoes.get(menu_key + '_items').get(sub_key) %}checked{% endif %}>
+                                            <label class="form-check-label" for="perm_{{ menu_key }}_{{ sub_key }}">
+                                                {{ sub_nome }}
+                                            </label>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
                     <div class="d-grid gap-2 d-md-flex justify-content-md-end">
                         <a href="/usuarios/" class="btn btn-outline-secondary">
                             <i class="bi bi-x-circle"></i> Cancelar
@@ -88,3 +140,25 @@
 </div>
 {% endblock %}
 
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const acessoTotal = document.getElementById('acesso_total');
+        const permissoesDetalhadas = document.getElementById('permissoes-detalhadas');
+        
+        if (acessoTotal && permissoesDetalhadas) {
+            acessoTotal.addEventListener('change', function() {
+                if (this.checked) {
+                    permissoesDetalhadas.style.display = 'none';
+                    // Desmarcar todos os checkboxes
+                    document.querySelectorAll('.menu-checkbox, .submenu-checkbox').forEach(cb => {
+                        cb.checked = false;
+                    });
+                } else {
+                    permissoesDetalhadas.style.display = 'block';
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

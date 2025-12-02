@@ -2,7 +2,7 @@
 
 ## ✅ O que foi desenvolvido
 
-Um **Sistema Web completo de Gestão de Protocolos** usando **FastAPI**, com interface moderna em Bootstrap 5.
+Um **Sistema Web completo de Gestão de Faturamento** usando **FastAPI**, com interface moderna em Bootstrap 5.
 
 ## 🎯 Funcionalidades Implementadas
 
