@@ -15,6 +15,7 @@ PUBLIC_ROUTES = [
     "/auth/login",  # GET e POST
     "/auth/logout",
     "/static/",
+    "/health",  # Endpoint de verificação de saúde
 ]
 
 def check_authentication(request: Request) -> bool:

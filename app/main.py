@@ -176,22 +176,33 @@ async def startup_event():
     finally:
         db.close()
 
+@app.get("/health")
+async def health_check():
+    """Endpoint de verificação de saúde do servidor"""
+    return {"status": "ok", "message": "Servidor está funcionando"}
+
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
-    """Página inicial - redireciona para login"""
+    """Página inicial - redireciona para login ou dashboard"""
     from fastapi.responses import RedirectResponse
-    from app.auth import get_current_user_from_cookie
-    from app.database import get_db
+    from jose import JWTError, jwt
+    from config import settings
     
-    db = next(get_db())
-    try:
-        user = get_current_user_from_cookie(request, db)
-        if user:
-            return RedirectResponse(url="/dashboard", status_code=302)
-        else:
-            return RedirectResponse(url="/auth/login", status_code=302)
-    finally:
-        db.close()
+    # Verificar se há token de autenticação no cookie
+    token = request.cookies.get("access_token")
+    if token:
+        try:
+            # Validar token sem consultar banco
+            payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+            if payload.get("sub"):
+                # Token válido, redirecionar para dashboard
+                return RedirectResponse(url="/dashboard", status_code=302)
+        except (JWTError, ValueError, TypeError):
+            # Token inválido, redirecionar para login
+            pass
+    
+    # Sem token ou token inválido, redirecionar para login
+    return RedirectResponse(url="/auth/login", status_code=302)
 
 if __name__ == "__main__":
     uvicorn.run(
