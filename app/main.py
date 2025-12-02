@@ -133,7 +133,12 @@ app.include_router(cobrancas.router, prefix="/cobrancas", tags=["Cobranças Part
 @app.on_event("startup")
 async def startup_event():
     """Executa migrações e cria usuário admin padrão ao iniciar"""
+    print("\n" + "="*60)
+    print("🚀 INICIANDO SISTEMA DE GESTÃO DE FATURAMENTO")
+    print("="*60)
+    
     # Executar migrações antigas (manter compatibilidade)
+    print("\n📋 Verificando migrações antigas...")
     try:
         from app.migrations import migrate_add_login_field, migrate_add_lote_data_fechamento, migrate_change_protocolo_data_atendimento_to_datetime, migrate_remove_unique_codigo_barras, migrate_make_email_nullable, migrate_add_descricao_to_lote
         migrate_add_login_field()
@@ -146,6 +151,7 @@ async def startup_event():
         print(f"⚠️ Aviso na migração manual: {e}")
     
     # Aplicar migrações do Alembic automaticamente
+    print("📋 Aplicando migrações do Alembic...")
     try:
         from alembic import command
         from alembic.config import Config
@@ -167,14 +173,27 @@ async def startup_event():
         # Ignorar erros de configuração do Alembic silenciosamente
         pass
     
-    db = next(get_db())
+    # Criar usuário admin padrão (não bloquear startup se houver erro)
+    print("👤 Verificando usuário admin...")
     try:
-        create_default_admin(db)
-        print("✅ Sistema iniciado com sucesso!")
-        print(f"👤 Usuário admin padrão: admin")
-        print(f"🔑 Senha padrão: admin123")
-    finally:
-        db.close()
+        db = next(get_db())
+        try:
+            create_default_admin(db)
+            print("✅ Sistema iniciado com sucesso!")
+            print(f"👤 Usuário admin padrão: admin")
+            print(f"🔑 Senha padrão: admin123")
+        finally:
+            db.close()
+    except Exception as e:
+        print(f"⚠️ Aviso ao criar usuário admin: {e}")
+        print("✅ Sistema iniciado (usuário admin pode já existir)")
+    
+    print("\n" + "="*60)
+    print("✅ SERVIDOR PRONTO PARA ACEITAR REQUISIÇÕES")
+    print("="*60)
+    print("🌐 Acesse: http://localhost:8000")
+    print("💚 Health check: http://localhost:8000/health")
+    print("="*60 + "\n")
 
 @app.get("/health")
 async def health_check():
