@@ -17,50 +17,91 @@ depends_on = None
 
 
 def upgrade() -> None:
+    # Verificar se tabelas já existem (podem ter sido criadas manualmente)
+    from sqlalchemy import inspect
+    from alembic import context
+    
+    bind = context.get_bind()
+    inspector = inspect(bind)
+    existing_tables = inspector.get_table_names()
+    
     # Criar tabela cobrancas_particulares
-    op.create_table(
-        'cobrancas_particulares',
-        sa.Column('id', sa.Integer(), nullable=False),
-        sa.Column('data', sa.DateTime(), nullable=False),
-        sa.Column('unidade', sa.String(length=100), nullable=True),
-        sa.Column('atendimento', sa.String(length=50), nullable=False),
-        sa.Column('convenio', sa.String(length=100), nullable=False),
-        sa.Column('motivo', sa.String(length=200), nullable=False),
-        sa.Column('descricao', sa.Text(), nullable=True),
-        sa.Column('valor', sa.Numeric(precision=10, scale=2), nullable=True),
-        sa.Column('status', sa.String(length=50), nullable=True),
-        sa.Column('data_criacao', sa.DateTime(), nullable=True),
-        sa.Column('data_atualizacao', sa.DateTime(), nullable=True),
-        sa.Column('usuario_criador_id', sa.Integer(), nullable=False),
-        sa.Column('usuario_responsavel_id', sa.Integer(), nullable=True),
-        sa.Column('data_resolucao', sa.DateTime(), nullable=True),
-        sa.Column('observacoes', sa.Text(), nullable=True),
-        sa.ForeignKeyConstraint(['usuario_criador_id'], ['usuarios.id'], ),
-        sa.ForeignKeyConstraint(['usuario_responsavel_id'], ['usuarios.id'], ),
-        sa.PrimaryKeyConstraint('id')
-    )
-    op.create_index(op.f('ix_cobrancas_particulares_id'), 'cobrancas_particulares', ['id'], unique=False)
-    op.create_index(op.f('ix_cobrancas_particulares_data'), 'cobrancas_particulares', ['data'], unique=False)
-    op.create_index(op.f('ix_cobrancas_particulares_unidade'), 'cobrancas_particulares', ['unidade'], unique=False)
-    op.create_index(op.f('ix_cobrancas_particulares_atendimento'), 'cobrancas_particulares', ['atendimento'], unique=False)
-    op.create_index(op.f('ix_cobrancas_particulares_convenio'), 'cobrancas_particulares', ['convenio'], unique=False)
-    op.create_index(op.f('ix_cobrancas_particulares_motivo'), 'cobrancas_particulares', ['motivo'], unique=False)
-    op.create_index(op.f('ix_cobrancas_particulares_status'), 'cobrancas_particulares', ['status'], unique=False)
+    if 'cobrancas_particulares' not in existing_tables:
+        op.create_table(
+            'cobrancas_particulares',
+            sa.Column('id', sa.Integer(), nullable=False),
+            sa.Column('data', sa.DateTime(), nullable=False),
+            sa.Column('unidade', sa.String(length=100), nullable=True),
+            sa.Column('atendimento', sa.String(length=50), nullable=False),
+            sa.Column('convenio', sa.String(length=100), nullable=False),
+            sa.Column('motivo', sa.String(length=200), nullable=False),
+            sa.Column('descricao', sa.Text(), nullable=True),
+            sa.Column('valor', sa.Numeric(precision=10, scale=2), nullable=True),
+            sa.Column('status', sa.String(length=50), nullable=True),
+            sa.Column('data_criacao', sa.DateTime(), nullable=True),
+            sa.Column('data_atualizacao', sa.DateTime(), nullable=True),
+            sa.Column('usuario_criador_id', sa.Integer(), nullable=False),
+            sa.Column('usuario_responsavel_id', sa.Integer(), nullable=True),
+            sa.Column('data_resolucao', sa.DateTime(), nullable=True),
+            sa.Column('observacoes', sa.Text(), nullable=True),
+            sa.ForeignKeyConstraint(['usuario_criador_id'], ['usuarios.id'], ),
+            sa.ForeignKeyConstraint(['usuario_responsavel_id'], ['usuarios.id'], ),
+            sa.PrimaryKeyConstraint('id')
+        )
+    
+    # Criar índices se não existirem
+    try:
+        op.create_index(op.f('ix_cobrancas_particulares_id'), 'cobrancas_particulares', ['id'], unique=False)
+    except:
+        pass
+    try:
+        op.create_index(op.f('ix_cobrancas_particulares_data'), 'cobrancas_particulares', ['data'], unique=False)
+    except:
+        pass
+    try:
+        op.create_index(op.f('ix_cobrancas_particulares_unidade'), 'cobrancas_particulares', ['unidade'], unique=False)
+    except:
+        pass
+    try:
+        op.create_index(op.f('ix_cobrancas_particulares_atendimento'), 'cobrancas_particulares', ['atendimento'], unique=False)
+    except:
+        pass
+    try:
+        op.create_index(op.f('ix_cobrancas_particulares_convenio'), 'cobrancas_particulares', ['convenio'], unique=False)
+    except:
+        pass
+    try:
+        op.create_index(op.f('ix_cobrancas_particulares_motivo'), 'cobrancas_particulares', ['motivo'], unique=False)
+    except:
+        pass
+    try:
+        op.create_index(op.f('ix_cobrancas_particulares_status'), 'cobrancas_particulares', ['status'], unique=False)
+    except:
+        pass
     
     # Criar tabela cobrancas_historicos
-    op.create_table(
-        'cobrancas_historicos',
-        sa.Column('id', sa.Integer(), nullable=False),
-        sa.Column('cobranca_id', sa.Integer(), nullable=False),
-        sa.Column('anotacao', sa.Text(), nullable=False),
-        sa.Column('data_criacao', sa.DateTime(), nullable=False),
-        sa.Column('usuario_id', sa.Integer(), nullable=False),
-        sa.ForeignKeyConstraint(['cobranca_id'], ['cobrancas_particulares.id'], ),
-        sa.ForeignKeyConstraint(['usuario_id'], ['usuarios.id'], ),
-        sa.PrimaryKeyConstraint('id')
-    )
-    op.create_index(op.f('ix_cobrancas_historicos_id'), 'cobrancas_historicos', ['id'], unique=False)
-    op.create_index(op.f('ix_cobrancas_historicos_data_criacao'), 'cobrancas_historicos', ['data_criacao'], unique=False)
+    if 'cobrancas_historicos' not in existing_tables:
+        op.create_table(
+            'cobrancas_historicos',
+            sa.Column('id', sa.Integer(), nullable=False),
+            sa.Column('cobranca_id', sa.Integer(), nullable=False),
+            sa.Column('anotacao', sa.Text(), nullable=False),
+            sa.Column('data_criacao', sa.DateTime(), nullable=False),
+            sa.Column('usuario_id', sa.Integer(), nullable=False),
+            sa.ForeignKeyConstraint(['cobranca_id'], ['cobrancas_particulares.id'], ),
+            sa.ForeignKeyConstraint(['usuario_id'], ['usuarios.id'], ),
+            sa.PrimaryKeyConstraint('id')
+        )
+    
+    # Criar índices se não existirem
+    try:
+        op.create_index(op.f('ix_cobrancas_historicos_id'), 'cobrancas_historicos', ['id'], unique=False)
+    except:
+        pass
+    try:
+        op.create_index(op.f('ix_cobrancas_historicos_data_criacao'), 'cobrancas_historicos', ['data_criacao'], unique=False)
+    except:
+        pass
 
 
 def downgrade() -> None:

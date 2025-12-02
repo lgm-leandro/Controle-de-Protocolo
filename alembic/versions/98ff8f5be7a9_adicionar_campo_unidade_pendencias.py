@@ -17,9 +17,24 @@ depends_on = None
 
 
 def upgrade() -> None:
-    # Adicionar coluna unidade na tabela pendencias
-    op.add_column('pendencias', sa.Column('unidade', sa.String(length=100), nullable=True))
-    op.create_index(op.f('ix_pendencias_unidade'), 'pendencias', ['unidade'], unique=False)
+    # Verificar se coluna já existe (pode ter sido criada com a tabela)
+    from sqlalchemy import inspect
+    from alembic import context
+    
+    bind = context.get_bind()
+    inspector = inspect(bind)
+    
+    # Verificar se a tabela existe e se a coluna já existe
+    if 'pendencias' in inspector.get_table_names():
+        existing_columns = [col['name'] for col in inspector.get_columns('pendencias')]
+        if 'unidade' not in existing_columns:
+            op.add_column('pendencias', sa.Column('unidade', sa.String(length=100), nullable=True))
+    
+    # Criar índice se não existir
+    try:
+        op.create_index(op.f('ix_pendencias_unidade'), 'pendencias', ['unidade'], unique=False)
+    except:
+        pass
 
 
 def downgrade() -> None:
